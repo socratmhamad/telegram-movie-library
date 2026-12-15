@@ -219,7 +219,12 @@ async def migrate_tv(
             if count % 500 == 0:
                 print(f"  ... scanned {count} messages ...")
 
-            parsed = parse_series_message(message.message)
+            parsed = parse_series_message(
+                message.message,
+                entities=getattr(message, "entities", None),
+                reply_markup=getattr(message, "reply_markup", None),
+                excluded_channels=[new_channel] if new_channel else None,
+            )
             if parsed and parsed.title:
                 link = parsed.telegram_link or _build_telegram_url(new_channel, message.id, resolved_channel_id)
                 scraped.append((parsed.title, message.id, link))

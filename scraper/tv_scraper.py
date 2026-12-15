@@ -68,7 +68,13 @@ class TelegramSeriesScraper:
                 yield record
 
     def _parse_message(self, message: Message) -> SeriesRecord | None:
-        parsed = parse_series_message(message.message)
+        excluded = [self.channel] if self.channel else None
+        parsed = parse_series_message(
+            message.message,
+            entities=getattr(message, "entities", None),
+            reply_markup=getattr(message, "reply_markup", None),
+            excluded_channels=excluded,
+        )
         if not parsed:
             return None
 
@@ -84,7 +90,12 @@ class TelegramSeriesScraper:
         Tries the bulk parser first. If the message does not match the bulk
         format, falls back to the single-entry parser.
         """
-        bulk = parse_bulk_series_message(message.message)
+        excluded = [self.channel] if self.channel else None
+        bulk = parse_bulk_series_message(
+            message.message,
+            entities=getattr(message, "entities", None),
+            excluded_channels=excluded,
+        )
         if bulk:
             return [
                 SeriesRecord(

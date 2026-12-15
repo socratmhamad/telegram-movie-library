@@ -11,7 +11,7 @@ const isLocal = window.location.hostname === 'localhost' ||
 
 const BASE = isLocal
   ? '/api'
-  : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library-production.up.railway.app') + '/api';
+  : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library.onrender.com') + '/api';
 
 async function request(path, params = {}, retry = true) {
   let targetUrl;
@@ -115,7 +115,7 @@ export function fetchStats({ libraryId } = {}) {
 
 const ADMIN = isLocal
   ? '/api/admin'
-  : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library-production.up.railway.app') + '/api/admin';
+  : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library.onrender.com') + '/api/admin';
 
 async function mutate(url, method = 'POST', body = null, retry = true) {
   const options = { method, headers: {} };
@@ -368,7 +368,7 @@ export function formatImageUrl(url) {
                     host.startsWith('10.');
     const backendBase = isLocal
       ? `http://${host}:8000`
-      : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library-production.up.railway.app');
+      : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library.onrender.com');
     return `${backendBase}${cleanPath}`;
   }
   return url;
@@ -380,7 +380,7 @@ export function formatImageUrl(url) {
 
 /** Public: send a page visit tracking beacon. */
 export function trackVisit(data) {
-  const trackBase = isLocal ? '/api' : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library-production.up.railway.app') + '/api';
+  const trackBase = isLocal ? '/api' : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library.onrender.com') + '/api';
   return fetch(`${trackBase}/track`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
