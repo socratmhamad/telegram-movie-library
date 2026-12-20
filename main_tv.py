@@ -58,10 +58,11 @@ async def run() -> None:
 
     database = SeriesDatabase(db_url, library_id=library_id)
 
-    # Load known titles for target library
+    # Load known titles & channel links for target library
     known_titles = database.get_known_titles()
+    known_links = database.get_known_links()
     print(f"Library ID: {library_id or 'All'}")
-    print(f"Found {len(known_titles)} existing TV series in the database.")
+    print(f"Found {len(known_titles)} existing TV series ({len(known_links)} links) in the database.")
     print()
 
     stats = SeriesScrapeStats()
@@ -89,8 +90,9 @@ async def run() -> None:
 
             for record in records:
                 stats.total_series_found += 1
+                rec_link = record.telegram_link.strip() if record.telegram_link else None
 
-                if record.title in known_titles:
+                if record.title in known_titles or (rec_link and rec_link in known_links):
                     stats.duplicates_skipped += 1
                     continue
 
@@ -99,7 +101,9 @@ async def run() -> None:
                 if saved > 0:
                     stats.new_series_added += 1
                     known_titles.add(record.title)
-                    link_info = f", link: {record.telegram_link}" if record.telegram_link else ""
+                    if rec_link:
+                        known_links.add(rec_link)
+                    link_info = f", link: {rec_link}" if rec_link else ""
                     print(f"  [NEW] {_safe(record.title)} (msg #{record.message_id}{link_info})")
 
     elapsed = time.time() - start_time

@@ -63,13 +63,14 @@ class MovieQueries:
                 ).all()
                 posters = [f"{TMDB_IMAGE_BASE}/w500{path}" for path in poster_paths if path]
 
+                is_active = lib.is_active if lib.is_active is not None else True
                 result.append({
                     "id": lib.id,
                     "name": lib.name,
                     "name_en": lib.name_en,
                     "slug": lib.slug,
-                    "telegram_channel": lib.telegram_channel,
-                    "is_active": lib.is_active if lib.is_active is not None else True,
+                    "telegram_channel": lib.telegram_channel if is_active else None,
+                    "is_active": is_active,
                     "movie_count": movie_count,
                     "posters": posters,
                     "display_order": lib.display_order if lib.display_order is not None else 0,
@@ -96,13 +97,14 @@ class MovieQueries:
             ).all()
             posters = [f"{TMDB_IMAGE_BASE}/w500{path}" for path in poster_paths if path]
 
+            is_active = lib.is_active if lib.is_active is not None else True
             return {
                 "id": lib.id,
                 "name": lib.name,
                 "name_en": lib.name_en,
                 "slug": lib.slug,
-                "telegram_channel": lib.telegram_channel,
-                "is_active": lib.is_active if lib.is_active is not None else True,
+                "telegram_channel": lib.telegram_channel if is_active else None,
+                "is_active": is_active,
                 "movie_count": movie_count,
                 "posters": posters,
                 "display_order": lib.display_order if lib.display_order is not None else 0,

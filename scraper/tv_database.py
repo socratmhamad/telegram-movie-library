@@ -45,6 +45,17 @@ class SeriesDatabase:
             rows = session.execute(query).scalars().all()
             return set(rows)
 
+    def get_known_links(self) -> set[str]:
+        """Return set of non-empty telegram_channel_link values stored for current library."""
+        with self._connection() as session:
+            query = select(TVSeries.telegram_channel_link).where(
+                TVSeries.telegram_channel_link.isnot(None)
+            )
+            if self.library_id is not None:
+                query = query.where(TVSeries.library_id == self.library_id)
+            rows = session.execute(query).scalars().all()
+            return {row.strip() for row in rows if row and row.strip()}
+
     def get_or_create_series(self, title: str, telegram_link: str | None = None) -> int:
         """Find or create a TV series by title. Returns the series ID."""
         with self._connection() as session:
@@ -57,7 +68,17 @@ class SeriesDatabase:
             for record in records:
                 title = str(record["title"])
                 telegram_link = record.get("telegram_link")
-                link = str(telegram_link) if telegram_link else None
+                link = str(telegram_link).strip() if telegram_link else None
+                if link == "":
+                    link = None
+
+                # Prevent duplicate series in the same library when the same link already exists
+                if link:
+                    link_query = select(TVSeries).where(TVSeries.telegram_channel_link == link)
+                    if self.library_id is not None:
+                        link_query = link_query.where(TVSeries.library_id == self.library_id)
+                    if session.execute(link_query).scalars().first() is not None:
+                        continue
 
                 query = select(TVSeries).where(TVSeries.title == title)
                 if self.library_id is not None:
@@ -108,6 +129,18 @@ class SeriesDatabase:
     def _get_or_create_series(
         self, session: Session, title: str, telegram_link: str | None
     ) -> int:
+        link = telegram_link.strip() if telegram_link else None
+        if link == "":
+            link = None
+
+        if link:
+            link_query = select(TVSeries).where(TVSeries.telegram_channel_link == link)
+            if self.library_id is not None:
+                link_query = link_query.where(TVSeries.library_id == self.library_id)
+            existing_by_link = session.execute(link_query).scalars().first()
+            if existing_by_link is not None:
+                return int(str(existing_by_link.id))
+
         query = select(TVSeries).where(TVSeries.title == title)
         if self.library_id is not None:
             query = query.where(TVSeries.library_id == self.library_id)
@@ -116,7 +149,7 @@ class SeriesDatabase:
         if series is None:
             series = TVSeries(
                 title=title,
-                telegram_channel_link=telegram_link,
+                telegram_channel_link=link,
                 library_id=self.library_id
             )
             session.add(series)
@@ -125,8 +158,8 @@ class SeriesDatabase:
             except IntegrityError:
                 session.rollback()
                 series = session.execute(query).scalars().first()
-        elif series.telegram_channel_link is None and telegram_link:
-            series.telegram_channel_link = telegram_link
+        elif series.telegram_channel_link is None and link:
+            series.telegram_channel_link = link
 
         return int(str(series.id))
 

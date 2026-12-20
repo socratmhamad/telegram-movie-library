@@ -206,7 +206,100 @@ def parse_series_message(
         if _is_valid_title(title):
             return ParsedSeries(title=title, telegram_link=telegram_link)
 
+    # Fallback: extract Arabic series title when no English title exists
+    arabic_title = _extract_arabic_series_title(message_text)
+    if arabic_title:
+        return ParsedSeries(title=arabic_title, telegram_link=telegram_link)
+
     return None
+
+
+# Match singular "مسلسل" / "لمسلسل" (never plural "مسلسلات" / "المسلسلات")
+_ARABIC_SERIES_MARKER = re.compile(
+    r"(?:^|[\s\u200e\u200f\u20e3\ufe0f:،,.\-–—()\[\]]|[^\w\u0600-\u06FF])ل?مسلسل(?:\s*[:\-–—]\s*|\s+)(.+)"
+)
+
+_ARABIC_NOISE_PATTERNS = (
+    re.compile(r"https?://\S+", re.IGNORECASE),
+    re.compile(r"@\w+"),
+    re.compile(r"#[\w-]+"),
+    # Keep Arabic letters, digits, Latin letters, whitespace, and basic punctuation
+    re.compile(r"[^\u0600-\u06FF\u0660-\u0669A-Za-z0-9\s:.\-'\"،]"),
+    # Availability / broadcast announcements
+    re.compile(r"(?:ستتوفر|سيتوفر|تتوفر|توفرت|متوفر(?:ة|ه)?)\s+(?:بعد\s+قليل|ال[اآأإ]ن|قريب[اًاً]*|هنا)?"),
+    re.compile(r"بعد\s+قليل"),
+    re.compile(r"(?:على|في|من)\s+القنا[ةه]\s+(?:الرسمي[ةه]|الجديد[ةه])"),
+    re.compile(r"(?:على|في)\s+قنا[تة](?:نا|كم)?"),
+    re.compile(r"(?:على|في)\s+واتساب"),
+    re.compile(r"و?حصري[اًاً]*\s*(?:(?:على|في)\s+قناتنا|هنا)?"),
+    re.compile(r"(?:تعرض|يعرض|عرض)\s+(?:بتاريخ\s+\d+(?:\s+\S+)?|الليل[ةه]|اليوم|غد[اًاً]*|قريب[اًاً]*|هنا)"),
+    re.compile(r"موعدكم\s+(?:الليل[ةه]|اليوم|غد[اًاً]*)"),
+    # Episode & season labels (e.g. "الحلقة 197", "الموسم الثاني", "الموسم 2", "الموسم الاول والثاني")
+    re.compile(r"(?:ال)?حلق[ةه]\s+(?:\d+[\d\s\-–—]*|(?:ال)?[اأإآ]?ول[ىي]|الثاني[ةه]?|الثالث[ةه]?|الرابع[ةه]?|الخامس[ةه]?|[اأإ]خير[ةه])?"),
+    re.compile(r"حلقات\s+(?:جديد[ةه]|كامل[ةه]|مدبلج[ةه]|مترجم[ةه])?"),
+    re.compile(r"(?:ال)?موسم\s+(?:(?:ال)?[اأإآ]?ول|الثاني|الثالث|الرابع|الخامس|السادس|\d+)(?:\s*و\s*(?:ال)?(?:ثاني|ثالث|رابع|خامس|سادس|\d+))?"),
+    re.compile(r"(?:ال)?موسم(?:\s|$)"),
+    # Dub/sub and trailing status words (with optional leading "و")
+    re.compile(r"(?:^|\s)و?(?:مدبلج[ةه]?|مترجم[ةه]?|كامل[ةه]?|جديد[ةه]?|قريب[اًاً]*|ال[اآأإ]ن|هنا|حصري[اًاً]*|الرسمي[ةه]|اخر|آخر|نهائي[ةه]?)(?=\s|$)"),
+    re.compile(r"(?:ال)?جزء\s+(?:\d+|(?:ال)?[اأإآ]?ول|الثاني|الثالث|الرابع|الخامس)"),
+    # Trailing standalone connectors/prepositions left after stripping broadcast clauses
+    re.compile(r"(?:^|\s)(?:على|في|من|و)(?=\s*$)"),
+)
+
+
+def _clean_arabic_title(text: str) -> str:
+    # Remove Arabic tatweel/kashida without splitting words (e.g. "الاســــيرة" -> "الاسيرة")
+    text = re.sub(r"\u0640+", "", text)
+    # Remove diacritics / tanwin except keeping words clean
+    text = re.sub(r"[\u064B-\u065F\u0670]", "", text)
+    text = text.replace("_", " ")
+
+    for pattern in _ARABIC_NOISE_PATTERNS:
+        text = pattern.sub(" ", text)
+
+    # Normalize colons and collapse extra whitespace
+    text = re.sub(r"\s*:\s*", " : ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip(" .,-:;|،\"'")
+
+
+def _extract_arabic_series_title(message_text: str) -> str | None:
+    """Extract and clean an Arabic series title following the word 'مسلسل'."""
+    for raw_line in message_text.splitlines():
+        line = re.sub(r"https?://\S+", " ", raw_line).strip()
+        if not line:
+            continue
+
+        match = _ARABIC_SERIES_MARKER.search(line)
+        if not match:
+            continue
+
+        cleaned = _clean_arabic_title(match.group(1))
+        if _is_valid_arabic_title(cleaned):
+            return cleaned
+
+    return None
+
+
+def _is_numeric_only(text: str) -> bool:
+    """Return True when *text* has digits (and spaces/punctuation) but no letters."""
+    return bool(re.search(r"\d", text)) and not bool(re.search(r"[A-Za-z\u0600-\u06FF]", text))
+
+
+def _is_valid_arabic_title(title: str) -> bool:
+    if len(title) < 2:
+        return False
+
+    if len(title.split()) > 10:
+        return False
+
+    if _is_numeric_only(title):
+        return False
+
+    if not re.search(r"[\u0600-\u06FF]", title):
+        return False
+
+    return True
 
 
 def _clean_title(text: str) -> str:
@@ -235,7 +328,11 @@ def _is_valid_title(title: str) -> bool:
     if len(title.split()) > 15:
         return False
 
-    if not re.search(r"[A-Za-z0-9]", title):
+    # Reject numeric-only or punctuation+digits titles (e.g. "197", "200", "20 20", '1 " "')
+    if _is_numeric_only(title):
+        return False
+
+    if not re.search(r"[A-Za-z\u0600-\u06FF]", title):
         return False
 
     # Skip lines that look like just a URL

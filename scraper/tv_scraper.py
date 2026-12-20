@@ -46,6 +46,7 @@ class TelegramSeriesScraper:
         self,
         limit: int | None = None,
         known_message_ids: set[int] | None = None,
+        known_links: set[str] | None = None,
     ) -> AsyncIterator[SeriesRecord]:
         """Iterate over channel messages and yield series records.
 
@@ -55,17 +56,28 @@ class TelegramSeriesScraper:
             known_message_ids: Set of Telegram message IDs already processed.
                                Messages whose ID appears in this set are
                                silently skipped.
+            known_links: Set of ``telegram_channel_link`` values already stored
+                         in the target library. Duplicate links are skipped.
         """
         if known_message_ids is None:
             known_message_ids = set()
+        seen_links = {link.strip() for link in (known_links or ()) if link and link.strip()}
 
         async for message in self.client.iter_messages(self.channel, limit=limit):
             if message.id in known_message_ids:
                 continue
 
             record = self._parse_message(message)
-            if record:
-                yield record
+            if not record:
+                continue
+
+            clean_link = record.telegram_link.strip() if record.telegram_link else None
+            if clean_link and clean_link in seen_links:
+                continue
+            if clean_link:
+                seen_links.add(clean_link)
+
+            yield record
 
     def _parse_message(self, message: Message) -> SeriesRecord | None:
         excluded = [self.channel] if self.channel else None
