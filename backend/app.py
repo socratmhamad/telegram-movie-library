@@ -59,7 +59,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com; "
-            "img-src 'self' https://image.tmdb.org data: blob: http: https:; "
+            "img-src 'self' https://image.tmdb.org https://*.supabase.co data: blob: http: https:; "
             f"{connect_src} "
             "frame-ancestors 'none'"
         )

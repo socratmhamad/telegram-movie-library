@@ -23,12 +23,135 @@ import { translateLibraryName } from './utils/translator';
 import useTracking from './hooks/useTracking';
 
 
+function safeDecode(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function parseRouteId(rawId) {
+  const decoded = safeDecode(rawId);
+  return /^\d+$/.test(decoded) ? Number(decoded) : decoded;
+}
+
+function parseLocation() {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const rawHash = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+
+  // Support both /#/admin(/login) and /admin(/login)
+  if (rawHash === 'admin/login' || rawHash === 'admin') {
+    return { slug: rawHash, itemType: null, itemId: null, useHashAdmin: true };
+  }
+  if (path === 'admin/login' || path === 'admin') {
+    return { slug: path, itemType: null, itemId: null, useHashAdmin: false };
+  }
+
+  if (!rawHash) {
+    return { slug: null, itemType: null, itemId: null, useHashAdmin: false };
+  }
+
+  // TV Series detail: /#/tv/<slug>/series/<id>
+  const tvDetailMatch = rawHash.match(/^tv\/([^/]+)\/series\/([^/]+)$/);
+  if (tvDetailMatch) {
+    return {
+      slug: `tv/${safeDecode(tvDetailMatch[1])}`,
+      itemType: 'series',
+      itemId: parseRouteId(tvDetailMatch[2]),
+      useHashAdmin: false,
+    };
+  }
+
+  // TV Series library: /#/tv/<slug>
+  if (rawHash.startsWith('tv/')) {
+    const tvSlug = rawHash.slice(3);
+    if (tvSlug) {
+      return {
+        slug: `tv/${safeDecode(tvSlug)}`,
+        itemType: null,
+        itemId: null,
+        useHashAdmin: false,
+      };
+    }
+  }
+
+  // Movie detail: /#/<slug>/movie/<id>
+  const movieDetailMatch = rawHash.match(/^([^/]+)\/movie\/([^/]+)$/);
+  if (movieDetailMatch) {
+    return {
+      slug: safeDecode(movieDetailMatch[1]),
+      itemType: 'movie',
+      itemId: parseRouteId(movieDetailMatch[2]),
+      useHashAdmin: false,
+    };
+  }
+
+  // Movie library: /#/<slug>
+  return {
+    slug: safeDecode(rawHash),
+    itemType: null,
+    itemId: null,
+    useHashAdmin: false,
+  };
+}
+
+function buildRouteUrl(route) {
+  if (!route || !route.slug) return '/';
+  if (route.slug === 'admin' || route.slug === 'admin/login') {
+    return route.useHashAdmin ? `/#/${route.slug}` : `/${route.slug}`;
+  }
+  if (route.slug.startsWith('tv/')) {
+    const tvSlug = encodeURIComponent(route.slug.slice(3));
+    if (route.itemType === 'series' && route.itemId !== null && route.itemId !== undefined) {
+      return `/#/tv/${tvSlug}/series/${encodeURIComponent(String(route.itemId))}`;
+    }
+    return `/#/tv/${tvSlug}`;
+  }
+  const movieSlug = encodeURIComponent(route.slug);
+  if (route.itemType === 'movie' && route.itemId !== null && route.itemId !== undefined) {
+    return `/#/${movieSlug}/movie/${encodeURIComponent(String(route.itemId))}`;
+  }
+  return `/#/${movieSlug}`;
+}
+
+function isSameRoute(a, b) {
+  return (
+    a.slug === b.slug &&
+    a.itemType === b.itemType &&
+    a.itemId === b.itemId &&
+    Boolean(a.useHashAdmin) === Boolean(b.useHashAdmin)
+  );
+}
+
+
 function App() {
   useTracking();
-  const [selectedSlug, setSelectedSlug] = useState(null);
+  const [route, setRoute] = useState(() => parseLocation());
+  const selectedSlug = route.slug;
   const [libraryInfo, setLibraryInfo] = useState(null);
   const [tvLibraryInfo, setTvLibraryInfo] = useState(null);
   const [loadingInfo, setLoadingInfo] = useState(false);
+
+  const navigate = useCallback((nextRoute, { replace = false, historyKind = null } = {}) => {
+    const url = buildRouteUrl(nextRoute);
+    const currentUrl = window.location.pathname + window.location.hash;
+    if (url !== currentUrl) {
+      const state = {
+        appNav: true,
+        kind: historyKind,
+        slug: nextRoute.slug,
+        itemType: nextRoute.itemType,
+        itemId: nextRoute.itemId,
+      };
+      if (replace) {
+        window.history.replaceState(state, '', url);
+      } else {
+        window.history.pushState(state, '', url);
+      }
+    }
+    setRoute((prev) => (isSameRoute(prev, nextRoute) ? prev : nextRoute));
+  }, []);
 
   // Localization state
   const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'ar');
@@ -48,22 +171,24 @@ function App() {
   // Cross-tab logout synchronization
   useEffect(() => {
     return setupStorageListener(() => {
-      setSelectedSlug('admin/login');
+      navigate(
+        { slug: 'admin/login', itemType: null, itemId: null, useHashAdmin: true },
+        { replace: true }
+      );
     });
-  }, []);
+  }, [navigate]);
 
-  // Read slug from URL hash or pathname on mount
+  // Redirect unauthenticated access to admin dashboard cleanly
   useEffect(() => {
-    const path = window.location.pathname.replace(/^\//, '');
-    const hash = window.location.hash.replace('#/', '').replace('#', '');
-    if (path === 'admin/login' || path === 'admin') {
-      setSelectedSlug(path);
-    } else if (hash) {
-      setSelectedSlug(hash);
+    if (selectedSlug === 'admin' && !isAuthenticated()) {
+      navigate(
+        { slug: 'admin/login', itemType: null, itemId: null, useHashAdmin: route.useHashAdmin },
+        { replace: true }
+      );
     }
-  }, []);
+  }, [selectedSlug, route.useHashAdmin, navigate]);
 
-  // Load library info when slug changes
+  // Load library info when slug changes (modal open/close keeps library mounted)
   useEffect(() => {
     if (!selectedSlug || selectedSlug === 'admin' || selectedSlug === 'admin/login') {
       setLibraryInfo(null);
@@ -72,54 +197,46 @@ function App() {
       return;
     }
 
+    let cancelled = false;
     setLoadingInfo(true);
     if (selectedSlug.startsWith('tv/')) {
       const tvSlug = selectedSlug.replace('tv/', '');
       fetchTVLibrary(tvSlug)
         .then((data) => {
+          if (cancelled) return;
           setTvLibraryInfo(data);
           setLibraryInfo(null);
           setLoadingInfo(false);
         })
         .catch(() => {
+          if (cancelled) return;
           setTvLibraryInfo(null);
           setLoadingInfo(false);
         });
     } else {
       fetchLibrary(selectedSlug)
         .then((data) => {
+          if (cancelled) return;
           setLibraryInfo(data);
           setTvLibraryInfo(null);
           setLoadingInfo(false);
         })
         .catch(() => {
+          if (cancelled) return;
           setLibraryInfo(null);
           setLoadingInfo(false);
         });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [selectedSlug]);
 
-  // Sync URL hash or pathname
-  useEffect(() => {
-    if (selectedSlug === 'admin' || selectedSlug === 'admin/login') {
-      window.history.replaceState(null, '', `/${selectedSlug}`);
-    } else if (selectedSlug) {
-      window.history.replaceState(null, '', `#/${selectedSlug}`);
-    } else {
-      window.history.replaceState(null, '', '/');
-    }
-  }, [selectedSlug]);
-
-  // Handle browser back/forward and URL changes
+  // Handle browser back/forward and hash changes
   useEffect(() => {
     const handleLocationChange = () => {
-      const path = window.location.pathname.replace(/^\//, '');
-      const hash = window.location.hash.replace('#/', '').replace('#', '');
-      if (path === 'admin/login' || path === 'admin') {
-        setSelectedSlug(path);
-      } else {
-        setSelectedSlug(hash || null);
-      }
+      const next = parseLocation();
+      setRoute((prev) => (isSameRoute(prev, next) ? prev : next));
     };
     window.addEventListener('hashchange', handleLocationChange);
     window.addEventListener('popstate', handleLocationChange);
@@ -132,12 +249,47 @@ function App() {
   const libraryId = libraryInfo?.id ?? null;
 
   const handleSelectLibrary = useCallback((slug) => {
-    setSelectedSlug(slug);
-  }, []);
+    navigate({ slug, itemType: null, itemId: null, useHashAdmin: false }, { historyKind: 'library' });
+  }, [navigate]);
+
+  const handleOpenMovie = useCallback((movieId) => {
+    if (!selectedSlug) return;
+    navigate(
+      { slug: selectedSlug, itemType: 'movie', itemId: movieId, useHashAdmin: false },
+      { historyKind: 'detail' }
+    );
+  }, [navigate, selectedSlug]);
+
+  const handleOpenSeries = useCallback((seriesId) => {
+    if (!selectedSlug) return;
+    navigate(
+      { slug: selectedSlug, itemType: 'series', itemId: seriesId, useHashAdmin: false },
+      { historyKind: 'detail' }
+    );
+  }, [navigate, selectedSlug]);
+
+  const handleCloseDetail = useCallback(() => {
+    if (!selectedSlug) return;
+    if (window.history.state?.appNav && window.history.state?.kind === 'detail') {
+      window.history.back();
+    } else {
+      navigate(
+        { slug: selectedSlug, itemType: null, itemId: null, useHashAdmin: false },
+        { replace: true }
+      );
+    }
+  }, [navigate, selectedSlug]);
 
   const handleBackToLibraries = useCallback(() => {
-    setSelectedSlug(null);
-  }, []);
+    if (window.history.state?.appNav && window.history.state?.kind === 'library') {
+      window.history.back();
+    } else {
+      navigate(
+        { slug: null, itemType: null, itemId: null, useHashAdmin: false },
+        { replace: true }
+      );
+    }
+  }, [navigate]);
 
   // Admin login page
   if (selectedSlug === 'admin/login') {
@@ -145,7 +297,12 @@ function App() {
       <Layout onBackToLibraries={handleBackToLibraries} lang={lang} onToggleLang={handleToggleLang}>
         <AdminLogin
           lang={lang}
-          onLoginSuccess={() => setSelectedSlug('admin')}
+          onLoginSuccess={() =>
+            navigate(
+              { slug: 'admin', itemType: null, itemId: null, useHashAdmin: route.useHashAdmin },
+              { replace: true }
+            )
+          }
           onBack={handleBackToLibraries}
         />
       </Layout>
@@ -155,7 +312,6 @@ function App() {
   // Admin dashboard
   if (selectedSlug === 'admin') {
     if (!isAuthenticated()) {
-      setTimeout(() => setSelectedSlug('admin/login'), 0);
       return null;
     }
     return (
@@ -164,7 +320,10 @@ function App() {
           onBack={handleBackToLibraries}
           onLogout={() => {
             logout();
-            setSelectedSlug('admin/login');
+            navigate(
+              { slug: 'admin/login', itemType: null, itemId: null, useHashAdmin: route.useHashAdmin },
+              { replace: true }
+            );
           }}
           lang={lang}
         />
@@ -201,6 +360,9 @@ function App() {
         libraryName={lang === 'en' && tvLibraryInfo?.name_en ? tvLibraryInfo.name_en : tvLibraryInfo?.name}
         telegramChannel={tvLibraryInfo.telegram_channel}
         isActive={tvLibraryInfo?.is_active}
+        selectedSeriesId={route.itemType === 'series' ? route.itemId : null}
+        onOpenSeries={handleOpenSeries}
+        onCloseDetail={handleCloseDetail}
         onBackToLibraries={handleBackToLibraries}
         lang={lang}
         onToggleLang={handleToggleLang}
@@ -226,6 +388,9 @@ function App() {
       libraryName={lang === 'en' && libraryInfo?.name_en ? libraryInfo.name_en : libraryInfo?.name}
       telegramChannel={libraryInfo?.telegram_channel}
       isActive={libraryInfo?.is_active}
+      selectedMovieId={route.itemType === 'movie' ? route.itemId : null}
+      onOpenMovie={handleOpenMovie}
+      onCloseDetail={handleCloseDetail}
       onBackToLibraries={handleBackToLibraries}
       lang={lang}
       onToggleLang={handleToggleLang}
@@ -234,7 +399,18 @@ function App() {
 }
 
 
-function LibraryView({ libraryId, libraryName, telegramChannel, isActive, onBackToLibraries, lang, onToggleLang }) {
+function LibraryView({
+  libraryId,
+  libraryName,
+  telegramChannel,
+  isActive,
+  selectedMovieId,
+  onOpenMovie,
+  onCloseDetail,
+  onBackToLibraries,
+  lang,
+  onToggleLang,
+}) {
   const {
     movies,
     total,
@@ -251,9 +427,6 @@ function LibraryView({ libraryId, libraryName, telegramChannel, isActive, onBack
     sortBy,
     setSortBy,
   } = useMovies(libraryId);
-
-  const [selectedMovieId, setSelectedMovieId] = useState(null);
-  const closeDetail = useCallback(() => setSelectedMovieId(null), []);
 
   const isAr = lang === 'ar';
 
@@ -297,7 +470,7 @@ function LibraryView({ libraryId, libraryName, telegramChannel, isActive, onBack
             movies={movies}
             loading={loading}
             error={error}
-            onMovieClick={setSelectedMovieId}
+            onMovieClick={onOpenMovie}
             lang={lang}
           />
           <Pagination
@@ -308,17 +481,28 @@ function LibraryView({ libraryId, libraryName, telegramChannel, isActive, onBack
             lang={lang}
           />
           {selectedMovieId !== null && (
-            <MovieDetail movieId={selectedMovieId} onClose={closeDetail} lang={lang} />
+            <MovieDetail movieId={selectedMovieId} onClose={onCloseDetail} lang={lang} />
           )}
         </>
       )}
-      <FloatingBackButton onClick={selectedMovieId !== null ? closeDetail : onBackToLibraries} lang={lang} />
+      <FloatingBackButton onClick={selectedMovieId !== null ? onCloseDetail : onBackToLibraries} lang={lang} />
     </Layout>
   );
 }
 
 
-function SeriesView({ libraryId, libraryName, telegramChannel, isActive, onBackToLibraries, lang, onToggleLang }) {
+function SeriesView({
+  libraryId,
+  libraryName,
+  telegramChannel,
+  isActive,
+  selectedSeriesId,
+  onOpenSeries,
+  onCloseDetail,
+  onBackToLibraries,
+  lang,
+  onToggleLang,
+}) {
   const {
     series,
     total,
@@ -335,9 +519,6 @@ function SeriesView({ libraryId, libraryName, telegramChannel, isActive, onBackT
     sortBy,
     setSortBy,
   } = useSeries(libraryId);
-
-  const [selectedSeriesId, setSelectedSeriesId] = useState(null);
-  const closeDetail = useCallback(() => setSelectedSeriesId(null), []);
 
   const isAr = lang === 'ar';
 
@@ -384,7 +565,7 @@ function SeriesView({ libraryId, libraryName, telegramChannel, isActive, onBackT
             series={series}
             loading={loading}
             error={error}
-            onSeriesClick={setSelectedSeriesId}
+            onSeriesClick={onOpenSeries}
             lang={lang}
           />
           <Pagination
@@ -395,11 +576,11 @@ function SeriesView({ libraryId, libraryName, telegramChannel, isActive, onBackT
             lang={lang}
           />
           {selectedSeriesId !== null && (
-            <SeriesDetail seriesId={selectedSeriesId} onClose={closeDetail} lang={lang} />
+            <SeriesDetail seriesId={selectedSeriesId} onClose={onCloseDetail} lang={lang} />
           )}
         </>
       )}
-      <FloatingBackButton onClick={selectedSeriesId !== null ? closeDetail : onBackToLibraries} lang={lang} />
+      <FloatingBackButton onClick={selectedSeriesId !== null ? onCloseDetail : onBackToLibraries} lang={lang} />
     </Layout>
   );
 }

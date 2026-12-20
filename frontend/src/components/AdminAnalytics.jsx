@@ -9,7 +9,7 @@ import {
 // ---------------------------------------------------------------------------
 // Mini bar chart (pure CSS/HTML)
 // ---------------------------------------------------------------------------
-function BarChart({ data, title, color = '#a78bfa' }) {
+function BarChart({ data, title, color = '#E5A00D' }) {
   if (!data || data.length === 0) return null;
   const max = Math.max(...data.map((d) => d.count), 1);
 
@@ -179,12 +179,12 @@ export default function AdminAnalytics({ lang = 'en' }) {
               <BarChart
                 data={charts.daily}
                 title={isAr ? 'الزيارات اليومية (آخر 30 يوم)' : 'Daily Visits (Last 30 Days)'}
-                color="#a78bfa"
+                color="#E5A00D"
               />
               <BarChart
                 data={charts.monthly}
                 title={isAr ? 'الزيارات الشهرية' : 'Monthly Visits'}
-                color="#38bdf8"
+                color="#FCD34D"
               />
             </div>
           )}

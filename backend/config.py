@@ -43,3 +43,21 @@ def get_telegram_channel_id() -> str | None:
     Used to build ``https://t.me/c/{channel_id}/{message_id}`` deep links.
     """
     return os.getenv("TELEGRAM_CHANNEL_ID") or None
+
+
+def get_supabase_url() -> str | None:
+    """Return the configured Supabase project URL without a trailing slash."""
+    raw = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
+    return raw or None
+
+
+def get_supabase_service_role_key() -> str | None:
+    """Return the Supabase service role key used for server-side Storage uploads."""
+    raw = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
+    return raw or None
+
+
+def get_supabase_storage_bucket() -> str:
+    """Return the Supabase Storage bucket name for featured series images."""
+    raw = (os.getenv("SUPABASE_STORAGE_BUCKET") or "").strip().strip("/")
+    return raw or "featured-images"
