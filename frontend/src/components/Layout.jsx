@@ -28,6 +28,13 @@ export default function Layout({ children, libraryName, onBackToLibraries, lang 
       <main className="main-content">
         {children}
       </main>
+      <footer className="app-footer">
+        <div className="footer-inner" dir="ltr">
+          <span className="footer-brand">SocFix</span>
+          <span className="footer-separator">—</span>
+          <span className="footer-sub">Telegram Movie Library</span>
+        </div>
+      </footer>
     </div>
   );
 }

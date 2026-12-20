@@ -3697,4 +3697,47 @@ html[dir="rtl"] .onboarding-modal-close {
   margin-bottom: 1.5rem;
 }
 
+/* =====================================================================
+   SITE FOOTER
+   ===================================================================== */
+.app-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(13, 14, 18, 0.72);
+  padding: 1.25rem 2rem;
+}
+
+.footer-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.footer-brand {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.footer-separator {
+  opacity: 0.5;
+}
+
+.footer-sub {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .app-footer {
+    padding: 1rem 1rem 1.25rem;
+  }
+}
+
 
