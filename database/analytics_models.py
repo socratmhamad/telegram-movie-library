@@ -12,7 +12,7 @@ class SiteVisit(Base):
     __tablename__ = 'site_visits'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    visitor_id = Column(String, nullable=False, index=True)  # UUID from localStorage
+    visitor_id = Column(String, nullable=True, index=True)  # Persistent UUID from localStorage (nullable for legacy rows)
     ip_address = Column(String, nullable=True)
     country = Column(String, nullable=True)
     city = Column(String, nullable=True)

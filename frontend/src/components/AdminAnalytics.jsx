@@ -37,9 +37,118 @@ function BarChart({ data, title, color = '#E5A00D' }) {
 }
 
 // ---------------------------------------------------------------------------
+// Device distribution donut card (Mobile / Tablet / Desktop)
+// ---------------------------------------------------------------------------
+const DEVICE_META = {
+  mobile: { color: '#F59E0B', icon: '📱', ar: 'موبايل', en: 'Mobile' },
+  tablet: { color: '#B45309', icon: '📲', ar: 'تابلت', en: 'Tablet' },
+  desktop: { color: '#FDE68A', icon: '💻', ar: 'كمبيوتر', en: 'Desktop' },
+  other: { color: '#6B7280', icon: '🌐', ar: 'أخرى', en: 'Other' },
+};
+
+function DeviceDistributionCard({ data, isAr }) {
+  const counts = { mobile: 0, tablet: 0, desktop: 0, other: 0 };
+  (data || []).forEach((item) => {
+    const key = (item.label || '').trim().toLowerCase();
+    const count = Number(item.count) || 0;
+    if (key === 'mobile') counts.mobile += count;
+    else if (key === 'tablet') counts.tablet += count;
+    else if (key === 'desktop') counts.desktop += count;
+    else counts.other += count;
+  });
+
+  const orderedKeys = ['mobile', 'desktop', 'tablet'];
+  if (counts.other > 0) orderedKeys.push('other');
+
+  const total = orderedKeys.reduce((sum, key) => sum + counts[key], 0);
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+
+  let offset = 0;
+  const segments = total > 0
+    ? orderedKeys
+        .filter((key) => counts[key] > 0)
+        .map((key) => {
+          const ratio = counts[key] / total;
+          const length = ratio * circumference;
+          const seg = { key, length, offset, color: DEVICE_META[key].color };
+          offset += length;
+          return seg;
+        })
+    : [];
+
+  return (
+    <div className="analytics-breakdown-card analytics-device-card">
+      <h3 className="analytics-breakdown-title">
+        📱 {isAr ? 'توزيع الزوار حسب الجهاز' : 'Visitors by Device Type'}
+      </h3>
+
+      {total === 0 ? (
+        <div className="analytics-empty-hint">
+          {isAr ? 'لا توجد بيانات أجهزة كافية بعد' : 'No device data yet'}
+        </div>
+      ) : (
+        <div className="analytics-device-layout">
+          <div className="analytics-donut-wrap">
+            <svg className="analytics-donut-svg" viewBox="0 0 132 132" aria-label={isAr ? 'توزيع الأجهزة' : 'Device distribution'}>
+              <circle
+                cx="66"
+                cy="66"
+                r={radius}
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.06)"
+                strokeWidth="14"
+              />
+              {segments.map((seg) => (
+                <circle
+                  key={seg.key}
+                  cx="66"
+                  cy="66"
+                  r={radius}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth="14"
+                  strokeDasharray={`${seg.length} ${circumference}`}
+                  strokeDashoffset={-seg.offset}
+                  transform="rotate(-90 66 66)"
+                  className="analytics-donut-segment"
+                />
+              ))}
+            </svg>
+            <div className="analytics-donut-center">
+              <span className="analytics-donut-total">{total}</span>
+              <span className="analytics-donut-caption">{isAr ? 'زيارة' : 'visits'}</span>
+            </div>
+          </div>
+
+          <div className="analytics-device-legend">
+            {orderedKeys.map((key) => {
+              const meta = DEVICE_META[key];
+              const count = counts[key];
+              const pct = total > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
+              return (
+                <div key={key} className="analytics-device-item">
+                  <span className="analytics-device-dot" style={{ background: meta.color }} />
+                  <span className="analytics-device-name">
+                    <span aria-hidden="true">{meta.icon}</span>{' '}
+                    {isAr ? meta.ar : meta.en}
+                  </span>
+                  <span className="analytics-device-count">{count}</span>
+                  <span className="analytics-device-pct">{pct}%</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Breakdown table
 // ---------------------------------------------------------------------------
-function BreakdownTable({ data, title, icon }) {
+function BreakdownTable({ data, title, icon, highlightTelegram = false }) {
   if (!data || data.length === 0) return null;
   const total = data.reduce((s, d) => s + d.count, 0);
 
@@ -49,12 +158,16 @@ function BreakdownTable({ data, title, icon }) {
       <div className="analytics-breakdown-list">
         {data.map((item, i) => {
           const pct = total > 0 ? ((item.count / total) * 100).toFixed(1) : 0;
+          const isTelegram = highlightTelegram && (item.label || '').toLowerCase() === 'telegram';
           return (
             <div key={i} className="analytics-breakdown-row">
-              <span className="analytics-breakdown-label">{item.label}</span>
+              <span className={`analytics-breakdown-label ${isTelegram ? 'is-telegram' : ''}`}>
+                {isTelegram ? '✈️ ' : ''}
+                {item.label || (title ? 'Unknown' : '-')}
+              </span>
               <div className="analytics-breakdown-bar-wrap">
                 <div
-                  className="analytics-breakdown-bar-fill"
+                  className={`analytics-breakdown-bar-fill ${isTelegram ? 'is-telegram' : ''}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -155,9 +268,19 @@ export default function AdminAnalytics({ lang = 'en' }) {
               <div className="analytics-stat-value">{summary.total_visits}</div>
               <div className="analytics-stat-label">{isAr ? 'إجمالي الزيارات' : 'Total Visits'}</div>
             </div>
-            <div className="analytics-stat-card">
+            <div
+              className="analytics-stat-card"
+              title={
+                isAr
+                  ? 'يُحتسب عبر معرّف الزائر الثابت (مقاوم لتغيير VPN/IP) مع الرجوع للـ IP للزيارات القديمة'
+                  : 'Counted via persistent visitor_id (resilient to VPN/IP changes), falling back to IP for legacy rows'
+              }
+            >
               <div className="analytics-stat-value">{summary.unique_visitors}</div>
               <div className="analytics-stat-label">{isAr ? 'زوار فريدون' : 'Unique Visitors'}</div>
+              <div className="analytics-stat-hint">
+                {isAr ? 'معرّف ثابت (مقاوم للـ VPN)' : 'Persistent ID (VPN-proof)'}
+              </div>
             </div>
             <div className="analytics-stat-card accent">
               <div className="analytics-stat-value">{summary.active_today}</div>
@@ -191,10 +314,21 @@ export default function AdminAnalytics({ lang = 'en' }) {
 
           {/* Quick breakdowns */}
           {breakdown && (
-            <div className="analytics-breakdown-grid">
-              <BreakdownTable data={breakdown.by_country} title={isAr ? 'حسب البلد' : 'By Country'} icon="🌍" />
-              <BreakdownTable data={breakdown.by_device} title={isAr ? 'حسب الجهاز' : 'By Device'} icon="📱" />
-            </div>
+            <>
+              <div className="analytics-breakdown-grid">
+                <DeviceDistributionCard data={breakdown.by_device} isAr={isAr} />
+                <BreakdownTable data={breakdown.by_country} title={isAr ? 'حسب البلد' : 'By Country'} icon="🌍" />
+              </div>
+              <div className="analytics-breakdown-grid">
+                <BreakdownTable data={breakdown.by_os} title={isAr ? 'أكثر الأنظمة استخداماً' : 'Top Operating Systems'} icon="💻" />
+                <BreakdownTable
+                  data={breakdown.by_browser}
+                  title={isAr ? 'أكثر المتصفحات استخداماً' : 'Top Browsers'}
+                  icon="🌐"
+                  highlightTelegram
+                />
+              </div>
+            </>
           )}
         </>
       )}
@@ -233,7 +367,13 @@ export default function AdminAnalytics({ lang = 'en' }) {
                     <td>{v.city || '-'}</td>
                     <td>{v.device_type || '-'}</td>
                     <td>{v.os || '-'}</td>
-                    <td>{v.browser || '-'}</td>
+                    <td>
+                      {(v.browser || '').toLowerCase() === 'telegram' ? (
+                        <span className="analytics-telegram-pill">✈️ Telegram</span>
+                      ) : (
+                        v.browser || '-'
+                      )}
+                    </td>
                     <td style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{v.ip_address || '-'}</td>
                     <td>{v.referrer || '-'}</td>
                     <td style={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.page_path || '-'}</td>
@@ -270,7 +410,7 @@ export default function AdminAnalytics({ lang = 'en' }) {
           <BreakdownTable data={breakdown.by_country} title={isAr ? 'حسب البلد' : 'By Country'} icon="🌍" />
           <BreakdownTable data={breakdown.by_device} title={isAr ? 'حسب الجهاز' : 'By Device'} icon="📱" />
           <BreakdownTable data={breakdown.by_os} title={isAr ? 'حسب نظام التشغيل' : 'By OS'} icon="💻" />
-          <BreakdownTable data={breakdown.by_browser} title={isAr ? 'حسب المتصفح' : 'By Browser'} icon="🌐" />
+          <BreakdownTable data={breakdown.by_browser} title={isAr ? 'حسب المتصفح' : 'By Browser'} icon="🌐" highlightTelegram />
           <BreakdownTable data={breakdown.top_pages} title={isAr ? 'أكثر الصفحات زيارة' : 'Top Pages'} icon="📄" />
           <BreakdownTable data={breakdown.by_referrer} title={isAr ? 'حسب المصدر' : 'By Referrer'} icon="🔗" />
         </div>

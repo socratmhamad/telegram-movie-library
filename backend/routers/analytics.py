@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-import hashlib
+import math
 from datetime import datetime, timezone, timedelta
-from typing import Any
 
 import requests as http_requests
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
-from sqlalchemy import select, func, distinct, desc, cast, String as SAString
+from sqlalchemy import select, func, distinct, desc, cast, case, literal, String as SAString
 from user_agents import parse as parse_ua
 
 from backend.auth import get_current_admin
 from database.analytics_models import SiteVisit
-from database.models import init_db
 
 router = APIRouter(tags=["analytics"])
 
@@ -24,7 +22,7 @@ router = APIRouter(tags=["analytics"])
 # ------------------------------------------------------------------
 
 class TrackRequest(BaseModel):
-    visitor_id: str
+    visitor_id: str | None = None
     page: str = "/"
     referrer: str = ""
     screen_width: int | None = None
@@ -40,16 +38,16 @@ class AnalyticsSummary(BaseModel):
 
 class VisitorRecord(BaseModel):
     id: int
-    visitor_id: str
-    ip_address: str | None
-    country: str | None
-    city: str | None
-    device_type: str | None
-    os: str | None
-    browser: str | None
-    referrer: str | None
-    page_path: str | None
-    created_at: str | None
+    visitor_id: str | None = None
+    ip_address: str | None = None
+    country: str | None = None
+    city: str | None = None
+    device_type: str | None = None
+    os: str | None = None
+    browser: str | None = None
+    referrer: str | None = None
+    page_path: str | None = None
+    created_at: str | None = None
 
 
 class VisitorListResponse(BaseModel):
@@ -152,25 +150,104 @@ def _lookup_geo(ip: str) -> dict[str, str]:
     return result
 
 
+def _normalize_visitor_id(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    return cleaned[:128]
+
+
+def _unique_visitor_key():
+    """Prefer persistent visitor_id (survives VPN/IP changes); fall back to IP for legacy/empty rows."""
+    clean_vid = func.nullif(func.trim(SiteVisit.visitor_id), "")
+    clean_ip = func.nullif(func.trim(SiteVisit.ip_address), "")
+    return case(
+        (clean_vid.isnot(None), literal("vid:").concat(clean_vid)),
+        (clean_ip.isnot(None), literal("ip:").concat(clean_ip)),
+        else_=None,
+    )
+
+
+def _normalize_device_label(raw: str | None) -> str:
+    value = (raw or "").strip().lower()
+    if value == "mobile":
+        return "Mobile"
+    if value == "tablet":
+        return "Tablet"
+    if value == "desktop":
+        return "Desktop"
+    return (raw or "Unknown").strip() or "Unknown"
+
+
 def _parse_device(ua_string: str, screen_width: int | None) -> dict[str, str]:
-    ua = parse_ua(ua_string)
-    # Device type
-    if ua.is_mobile:
-        device = "Mobile"
-    elif ua.is_tablet:
+    ua_raw = ua_string or ""
+    ua_lower = ua_raw.lower()
+    ua = parse_ua(ua_raw) if ua_raw else None
+
+    is_telegram = (
+        "telegram" in ua_lower
+        or "tgdesktop" in ua_lower
+        or "org.telegram" in ua_lower
+    )
+
+    # Device type (Tablet / Mobile / Desktop)
+    if ua and ua.is_tablet:
         device = "Tablet"
-    elif ua.is_pc:
+    elif "ipad" in ua_lower or "tablet" in ua_lower or "playbook" in ua_lower or "kindle" in ua_lower:
+        device = "Tablet"
+    elif ua and ua.is_mobile:
+        device = "Mobile"
+    elif is_telegram and ("android" in ua_lower or "iphone" in ua_lower or "ipod" in ua_lower or "mobile" in ua_lower):
+        device = "Mobile"
+    elif ua and ua.is_pc:
         device = "Desktop"
     elif screen_width and screen_width < 768:
         device = "Mobile"
+    elif screen_width and 768 <= screen_width <= 1024:
+        device = "Tablet"
     else:
         device = "Desktop"
 
-    # OS
-    os_family = ua.os.family or "Unknown"
+    # OS family
+    os_family = ua.os.family if (ua and ua.os and ua.os.family) else ""
+    if not os_family or os_family == "Other":
+        if "android" in ua_lower:
+            os_family = "Android"
+        elif "iphone" in ua_lower or "ipad" in ua_lower or "ipod" in ua_lower or "ios" in ua_lower:
+            os_family = "iOS"
+        elif "windows" in ua_lower:
+            os_family = "Windows"
+        elif "mac os x" in ua_lower or "macintosh" in ua_lower:
+            os_family = "Mac OS X"
+        elif "cros" in ua_lower:
+            os_family = "Chrome OS"
+        elif "linux" in ua_lower:
+            os_family = "Linux"
+        else:
+            os_family = "Unknown"
 
-    # Browser
-    browser_family = ua.browser.family or "Unknown"
+    # Browser family (explicitly identify Telegram in-app browser)
+    if is_telegram:
+        browser_family = "Telegram"
+    else:
+        browser_family = ua.browser.family if (ua and ua.browser and ua.browser.family) else ""
+        if not browser_family or browser_family == "Other":
+            if "edga/" in ua_lower or "edgios/" in ua_lower or "edg/" in ua_lower:
+                browser_family = "Edge"
+            elif "opr/" in ua_lower or "opera" in ua_lower:
+                browser_family = "Opera"
+            elif "samsungbrowser" in ua_lower:
+                browser_family = "Samsung Internet"
+            elif "fxios/" in ua_lower or "firefox/" in ua_lower:
+                browser_family = "Firefox"
+            elif "crios/" in ua_lower or "chrome/" in ua_lower:
+                browser_family = "Chrome"
+            elif "safari/" in ua_lower:
+                browser_family = "Safari"
+            else:
+                browser_family = "Unknown"
 
     return {"device_type": device, "os": os_family, "browser": browser_family}
 
@@ -188,10 +265,15 @@ def track_visit(body: TrackRequest, request: Request):
     device_info = _parse_device(ua_string, body.screen_width)
     referrer = _classify_referrer(body.referrer)
 
+    # Prefer body visitor_id, then X-Visitor-ID header; store "" (not NULL) so legacy NOT NULL schemas stay safe.
+    visitor_id = _normalize_visitor_id(body.visitor_id) or _normalize_visitor_id(
+        request.headers.get("x-visitor-id")
+    )
+
     SessionLocal = _get_session_factory(request)
     with SessionLocal() as session:
         visit = SiteVisit(
-            visitor_id=body.visitor_id,
+            visitor_id=visitor_id or "",
             ip_address=ip,
             country=geo["country"],
             city=geo["city"],
@@ -218,23 +300,24 @@ def analytics_summary(request: Request):
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_start = today_start - timedelta(days=today_start.weekday())
     month_start = today_start.replace(day=1)
+    visitor_key = _unique_visitor_key()
 
     SessionLocal = _get_session_factory(request)
     with SessionLocal() as session:
         total_visits = session.scalar(select(func.count(SiteVisit.id))) or 0
         unique_visitors = session.scalar(
-            select(func.count(distinct(SiteVisit.visitor_id)))
+            select(func.count(distinct(visitor_key)))
         ) or 0
         active_today = session.scalar(
-            select(func.count(distinct(SiteVisit.visitor_id)))
+            select(func.count(distinct(visitor_key)))
             .where(SiteVisit.created_at >= today_start)
         ) or 0
         active_week = session.scalar(
-            select(func.count(distinct(SiteVisit.visitor_id)))
+            select(func.count(distinct(visitor_key)))
             .where(SiteVisit.created_at >= week_start)
         ) or 0
         active_month = session.scalar(
-            select(func.count(distinct(SiteVisit.visitor_id)))
+            select(func.count(distinct(visitor_key)))
             .where(SiteVisit.created_at >= month_start)
         ) or 0
 
@@ -254,6 +337,9 @@ def analytics_visitors(
     page: int = 1,
     page_size: int = 50,
 ):
+    page = max(1, page)
+    page_size = min(max(1, page_size), 200)
+
     SessionLocal = _get_session_factory(request)
     with SessionLocal() as session:
         total = session.scalar(select(func.count(SiteVisit.id))) or 0
@@ -268,11 +354,15 @@ def analytics_visitors(
         items = [
             VisitorRecord(
                 id=v.id,
-                visitor_id=v.visitor_id[:12] + "…",
+                visitor_id=(
+                    f"{v.visitor_id[:12]}…"
+                    if v.visitor_id and v.visitor_id.strip()
+                    else (f"ip:{v.ip_address}" if v.ip_address else None)
+                ),
                 ip_address=v.ip_address,
                 country=v.country,
                 city=v.city,
-                device_type=v.device_type,
+                device_type=_normalize_device_label(v.device_type) if v.device_type else None,
                 os=v.os,
                 browser=v.browser,
                 referrer=v.referrer,
@@ -282,7 +372,6 @@ def analytics_visitors(
             for v in rows
         ]
 
-    import math
     total_pages = math.ceil(total / page_size) if page_size > 0 else 0
     return VisitorListResponse(
         items=items, total=total, page=page,
@@ -306,9 +395,25 @@ def analytics_breakdown(request: Request):
             ).all()
             return [BreakdownItem(label=r[0] or "Unknown", count=r[1]) for r in rows]
 
+        # Merge legacy case variants for device_type (e.g. "mobile" + "Mobile")
+        device_rows = session.execute(
+            select(SiteVisit.device_type, func.count(SiteVisit.id).label("cnt"))
+            .where(SiteVisit.device_type.isnot(None))
+            .where(SiteVisit.device_type != "")
+            .group_by(SiteVisit.device_type)
+        ).all()
+        device_counts: dict[str, int] = {}
+        for raw_label, cnt in device_rows:
+            label = _normalize_device_label(raw_label)
+            device_counts[label] = device_counts.get(label, 0) + cnt
+        by_device = [
+            BreakdownItem(label=label, count=cnt)
+            for label, cnt in sorted(device_counts.items(), key=lambda kv: kv[1], reverse=True)
+        ]
+
         return BreakdownResponse(
             by_country=_top(SiteVisit.country),
-            by_device=_top(SiteVisit.device_type),
+            by_device=by_device,
             by_os=_top(SiteVisit.os),
             by_browser=_top(SiteVisit.browser),
             top_pages=_top(SiteVisit.page_path, 15),

@@ -381,9 +381,13 @@ export function formatImageUrl(url) {
 /** Public: send a page visit tracking beacon. */
 export function trackVisit(data) {
   const trackBase = isLocal ? '/api' : (import.meta.env.VITE_API_URL || 'https://telegram-movie-library.onrender.com') + '/api';
+  const headers = { 'Content-Type': 'application/json' };
+  if (data?.visitor_id) {
+    headers['X-Visitor-ID'] = data.visitor_id;
+  }
   return fetch(`${trackBase}/track`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(data),
     keepalive: true,
   }).catch(() => {});
