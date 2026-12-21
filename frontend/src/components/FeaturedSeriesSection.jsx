@@ -41,9 +41,28 @@ export default function FeaturedSeriesSection({ lang = 'en' }) {
       <div className="featured-series-grid">
         {featuredItems.map((item) => {
           const channelUrl = formatTelegramUrl(item.telegram_channel_link);
+          const rawCategory = (item.category || '').trim();
+          const normalizedCategory = rawCategory.toLowerCase();
+          const isTrending = normalizedCategory === 'trending' || rawCategory === 'شائع';
+          const isAiring =
+            normalizedCategory === 'currently airing' ||
+            normalizedCategory === 'now showing' ||
+            normalizedCategory === 'airing' ||
+            rawCategory === 'يعرض حالياً' ||
+            rawCategory === 'يُعرض الآن';
+          const isPopular = normalizedCategory === 'popular' || rawCategory === 'الأكثر مشاهدة';
+
+          const badgeModifier = isTrending
+            ? 'is-trending'
+            : isAiring
+              ? 'is-airing'
+              : isPopular
+                ? 'is-popular'
+                : '';
+
           const categoryText = isAr
-            ? (item.category === 'Trending' ? 'شائع' : item.category === 'Popular' ? 'الأكثر مشاهدة' : item.category === 'Currently Airing' ? 'يعرض حالياً' : item.category)
-            : item.category;
+            ? (isTrending ? 'شائع' : isPopular ? 'الأكثر مشاهدة' : isAiring ? 'يُعرض الآن' : rawCategory)
+            : rawCategory;
 
           return (
             <div key={item.id} className="featured-card">
@@ -61,8 +80,15 @@ export default function FeaturedSeriesSection({ lang = 'en' }) {
                   </div>
                 )}
                 {categoryText && (
-                  <div className="featured-category-badge">
-                    ⚡ {categoryText}
+                  <div className={`featured-category-badge ${badgeModifier}`}>
+                    {isAiring ? (
+                      <span className="featured-badge-dot" aria-hidden="true" />
+                    ) : (
+                      <span className="featured-badge-icon" aria-hidden="true">
+                        {isPopular ? '★' : '⚡'}
+                      </span>
+                    )}
+                    <span className="featured-badge-text">{categoryText}</span>
                   </div>
                 )}
               </div>
