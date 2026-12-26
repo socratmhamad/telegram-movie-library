@@ -13,6 +13,39 @@ from database.models import init_db, Library, Movie, TMDBMovie, TelegramMessage
 
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p"
 
+
+def format_telegram_channel_url(channel: str | None) -> str | None:
+    """Normalize a Telegram handle/link into a full https://t.me/... URL."""
+    if not channel:
+        return None
+    url = channel.strip()
+    if not url:
+        return None
+    if url.startswith("http://") or url.startswith("https://"):
+        return url
+    if url.startswith("@"):
+        return f"https://t.me/{url[1:]}"
+    if url.startswith("t.me/"):
+        return f"https://{url}"
+    return f"https://t.me/{url}"
+
+
+def build_movie_telegram_link(library: Library | None, first_msg_id: int | None) -> str | None:
+    """Build direct Telegram deep link to a movie message inside a library channel."""
+    if not library or first_msg_id is None:
+        return None
+    if library.telegram_channel_id:
+        return f"https://t.me/c/{library.telegram_channel_id}/{first_msg_id}"
+    if library.telegram_channel:
+        channel = library.telegram_channel.strip()
+        if channel.startswith("@"):
+            channel = channel[1:]
+        elif "t.me/" in channel:
+            channel = channel.split("t.me/")[-1].strip("/")
+        if channel and not channel.startswith("+"):
+            return f"https://t.me/{channel}/{first_msg_id}"
+    return None
+
 _VALID_SORT_COLUMNS: dict[str, Any] = {
     "title": Movie.title,
     "release_date": TMDBMovie.release_date,
@@ -71,6 +104,7 @@ class MovieQueries:
                     "slug": lib.slug,
                     "telegram_channel": lib.telegram_channel if is_active else None,
                     "is_active": is_active,
+                    "requires_stars": bool(lib.requires_stars),
                     "movie_count": movie_count,
                     "posters": posters,
                     "display_order": lib.display_order if lib.display_order is not None else 0,
@@ -105,6 +139,7 @@ class MovieQueries:
                 "slug": lib.slug,
                 "telegram_channel": lib.telegram_channel if is_active else None,
                 "is_active": is_active,
+                "requires_stars": bool(lib.requires_stars),
                 "movie_count": movie_count,
                 "posters": posters,
                 "display_order": lib.display_order if lib.display_order is not None else 0,
@@ -286,21 +321,11 @@ class MovieQueries:
                 for msg in messages
             ]
 
-            telegram_link = None
-            if telegram_messages:
-                first_msg_id = telegram_messages[0]["message_id"]
-                library = movie.library
-                if library and library.telegram_channel_id:
-                    telegram_link = f"https://t.me/c/{library.telegram_channel_id}/{first_msg_id}"
-                elif library and library.telegram_channel:
-                    # Public channel: extract username from URL or use handle directly
-                    channel = library.telegram_channel
-                    if channel.startswith("@"):
-                        channel = channel[1:]
-                    elif "t.me/" in channel:
-                        channel = channel.split("t.me/")[-1].strip("/")
-                    if channel and not channel.startswith("+"):
-                        telegram_link = f"https://t.me/{channel}/{first_msg_id}"
+            telegram_link = (
+                build_movie_telegram_link(movie.library, telegram_messages[0]["message_id"])
+                if telegram_messages
+                else None
+            )
 
             return {
                 "id": movie.id,

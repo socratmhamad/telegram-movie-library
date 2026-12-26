@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { fetchLibraries, fetchTVLibraries } from '../api/client';
 import { translateLibraryName } from '../utils/translator';
 import FeaturedSeriesSection from './FeaturedSeriesSection';
+import GlobalSearch from './GlobalSearch';
 
 export default function LibraryGrid({ onSelectLibrary, onSelectTVLibrary, lang = 'en' }) {
   const [libraries, setLibraries] = useState([]);
   const [tvLibraries, setTvLibraries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
 
   const isAr = lang === 'ar';
 
@@ -35,7 +37,11 @@ export default function LibraryGrid({ onSelectLibrary, onSelectTVLibrary, lang =
 
   return (
     <div className="library-landing">
-      {/* Movie Libraries Section */}
+      <GlobalSearch lang={lang} onActiveChange={setIsSearching} />
+
+      {!isSearching && (
+        <>
+          {/* Movie Libraries Section */}
       <div className="library-hero">
         <h1 className="library-hero-title">{isAr ? 'مكتبات الأفلام' : 'Movie Libraries'}</h1>
         <p className="library-hero-sub">
@@ -149,6 +155,8 @@ export default function LibraryGrid({ onSelectLibrary, onSelectTVLibrary, lang =
       <div style={{ marginTop: '5rem', paddingBottom: '2rem' }}>
         <FeaturedSeriesSection lang={lang} />
       </div>
+        </>
+      )}
     </div>
   );
 }

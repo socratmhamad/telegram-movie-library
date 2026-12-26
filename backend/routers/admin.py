@@ -100,6 +100,7 @@ def admin_list_libraries(request: Request):
                 telegram_channel=lib.telegram_channel,
                 telegram_channel_id=lib.telegram_channel_id,
                 is_active=lib.is_active,
+                requires_stars=bool(lib.requires_stars),
                 movie_count=movie_count,
                 movies_with_tmdb=movies_with_tmdb,
                 movies_without_tmdb=movie_count - movies_with_tmdb,
@@ -127,6 +128,7 @@ def admin_create_library(body: LibraryCreateRequest, request: Request):
             telegram_channel=body.telegram_channel,
             telegram_channel_id=body.telegram_channel_id,
             is_active=body.is_active,
+            requires_stars=body.requires_stars,
             display_order=display_order,
         )
         session.add(lib)
@@ -140,6 +142,7 @@ def admin_create_library(body: LibraryCreateRequest, request: Request):
             telegram_channel=lib.telegram_channel,
             telegram_channel_id=lib.telegram_channel_id,
             is_active=lib.is_active,
+            requires_stars=bool(lib.requires_stars),
             display_order=lib.display_order if lib.display_order is not None else 0,
         )
 
@@ -185,6 +188,8 @@ def admin_update_library(library_id: int, body: LibraryUpdateRequest, request: R
             lib.telegram_channel_id = body.telegram_channel_id
         if body.is_active is not None:
             lib.is_active = body.is_active
+        if body.requires_stars is not None:
+            lib.requires_stars = body.requires_stars
         if body.display_order is not None:
             lib.display_order = body.display_order
 
@@ -412,6 +417,7 @@ def admin_list_tv_libraries(request: Request):
                 telegram_channel=lib.telegram_channel,
                 telegram_channel_id=lib.telegram_channel_id,
                 is_active=lib.is_active,
+                requires_stars=bool(lib.requires_stars),
                 series_count=series_count,
                 series_with_tmdb=series_with_tmdb,
                 series_without_tmdb=series_count - series_with_tmdb,
@@ -438,6 +444,7 @@ def admin_create_tv_library(body: TVLibraryCreateRequest, request: Request):
             telegram_channel=body.telegram_channel,
             telegram_channel_id=body.telegram_channel_id,
             is_active=body.is_active,
+            requires_stars=body.requires_stars,
             display_order=display_order,
         )
         session.add(lib)
@@ -451,6 +458,7 @@ def admin_create_tv_library(body: TVLibraryCreateRequest, request: Request):
             telegram_channel=lib.telegram_channel,
             telegram_channel_id=lib.telegram_channel_id,
             is_active=lib.is_active,
+            requires_stars=bool(lib.requires_stars),
             display_order=lib.display_order if lib.display_order is not None else 0,
         )
 
@@ -496,6 +504,8 @@ def admin_update_tv_library(library_id: int, body: TVLibraryUpdateRequest, reque
             lib.telegram_channel_id = body.telegram_channel_id
         if body.is_active is not None:
             lib.is_active = body.is_active
+        if body.requires_stars is not None:
+            lib.requires_stars = body.requires_stars
         if body.display_order is not None:
             lib.display_order = body.display_order
 
@@ -520,6 +530,7 @@ def admin_update_tv_library(library_id: int, body: TVLibraryUpdateRequest, reque
             telegram_channel=lib.telegram_channel,
             telegram_channel_id=lib.telegram_channel_id,
             is_active=lib.is_active,
+            requires_stars=bool(lib.requires_stars),
             series_count=series_count,
             series_with_tmdb=series_with_tmdb,
             series_without_tmdb=series_count - series_with_tmdb,

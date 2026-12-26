@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-export default function Pagination({ page, totalPages, total, onPageChange, lang = 'en' }) {
+export default function Pagination({ page, totalPages, total, onPageChange, lang = 'en', itemLabel }) {
   const pages = useMemo(() => {
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -61,7 +61,8 @@ export default function Pagination({ page, totalPages, total, onPageChange, lang
       </button>
 
       <span className="pagination-info">
-        {total.toLocaleString()} {isAr ? 'فيلم' : (total === 1 ? 'movie' : 'movies')}
+        {total.toLocaleString()}{' '}
+        {itemLabel || (isAr ? 'فيلم' : (total === 1 ? 'movie' : 'movies'))}
       </span>
     </nav>
   );

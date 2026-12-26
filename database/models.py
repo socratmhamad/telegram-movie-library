@@ -17,6 +17,7 @@ class Library(Base):
     slug = Column(String, nullable=False, unique=True)
     telegram_channel = Column(String, nullable=False, unique=True)
     is_active = Column(Boolean)
+    requires_stars = Column(Boolean, default=False, nullable=False)
     last_scan = Column(DateTime)
     last_migration = Column(DateTime)
     telegram_channel_id = Column(String)
@@ -107,23 +108,34 @@ def init_db(url: str):
     Base.metadata.create_all(engine)
     
     # Auto-migrate missing columns to prevent 500 errors on Render or local
-    from sqlalchemy import text
+    from sqlalchemy import inspect, text
+    inspector = inspect(engine)
     with engine.begin() as conn:
         for table in ["libraries", "tv_libraries"]:
+            existing_cols = {c["name"] for c in inspector.get_columns(table)} if inspector.has_table(table) else set()
             # Add name_en
-            try:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN name_en VARCHAR"))
-            except Exception:
-                pass
+            if "name_en" not in existing_cols:
+                try:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN name_en VARCHAR"))
+                except Exception:
+                    pass
             # Add is_active
-            try:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN is_active BOOLEAN DEFAULT true"))
-            except Exception:
-                pass
+            if "is_active" not in existing_cols:
+                try:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN is_active BOOLEAN DEFAULT true"))
+                except Exception:
+                    pass
             # Add display_order
-            try:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN display_order INTEGER DEFAULT 0"))
-            except Exception:
-                pass
+            if "display_order" not in existing_cols:
+                try:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN display_order INTEGER DEFAULT 0"))
+                except Exception:
+                    pass
+            # Add requires_stars
+            if "requires_stars" not in existing_cols:
+                try:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN requires_stars BOOLEAN DEFAULT false"))
+                except Exception:
+                    pass
 
     return sessionmaker(bind=engine)

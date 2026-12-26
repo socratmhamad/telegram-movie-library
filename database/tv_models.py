@@ -18,6 +18,7 @@ class TVLibrary(Base):
     slug = Column(String, nullable=False, unique=True)
     telegram_channel = Column(String, nullable=False, unique=True)
     is_active = Column(Boolean, default=True)
+    requires_stars = Column(Boolean, default=False, nullable=False)
     telegram_channel_id = Column(String)
     display_order = Column(Integer, default=0, nullable=True)
 

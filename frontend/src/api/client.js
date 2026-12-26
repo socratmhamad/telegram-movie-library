@@ -90,6 +90,16 @@ export function fetchMovies({ page = 1, pageSize = 20, search, genre, sortBy, so
   });
 }
 
+/** Global search across all active movie & TV series libraries (duplicates merged). */
+export function globalSearch({ q, type = 'all', page = 1, pageSize = 24 } = {}) {
+  return request(`${BASE}/search`, {
+    q: q || '',
+    type: type || 'all',
+    page,
+    page_size: pageSize,
+  });
+}
+
 /** Single movie detail. */
 export function fetchMovie(id, { language } = {}) {
   return request(`${BASE}/movies/${id}`, { language: language || null });

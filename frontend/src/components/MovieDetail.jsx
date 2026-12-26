@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchMovie } from '../api/client';
+import WatchSourcesList from './WatchSourcesList';
 
 const GENRE_MAP = {
   'Action': 'أكشن',
@@ -23,7 +24,7 @@ const GENRE_MAP = {
   'Western': 'غربي'
 };
 
-export default function MovieDetail({ movieId, onClose, lang = 'en' }) {
+export default function MovieDetail({ movieId, onClose, lang = 'en', sources = null }) {
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -135,16 +136,20 @@ export default function MovieDetail({ movieId, onClose, lang = 'en' }) {
                   <p className="modal-overview">{tmdb.overview}</p>
                 )}
 
-                {movie.telegram_link && (
-                  <a
-                    className="telegram-watch-btn"
-                    href={movie.telegram_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    id="watch-on-telegram-btn"
-                  >
-                    {isAr ? '📺 شاهد على تيليجرام' : '📺 Watch on Telegram'}
-                  </a>
+                {sources && sources.length > 0 ? (
+                  <WatchSourcesList sources={sources} mediaType="movie" lang={lang} />
+                ) : (
+                  movie.telegram_link && (
+                    <a
+                      className="telegram-watch-btn"
+                      href={movie.telegram_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      id="watch-on-telegram-btn"
+                    >
+                      {isAr ? '📺 شاهد على تيليجرام' : '📺 Watch on Telegram'}
+                    </a>
+                  )
                 )}
               </div>
             </div>

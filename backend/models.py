@@ -149,6 +149,7 @@ class LibraryResponse(BaseModel):
     slug: str
     telegram_channel: str | None = None
     is_active: bool = True
+    requires_stars: bool = False
     movie_count: int = 0
     posters: list[str] = []
     display_order: int = 0
@@ -170,6 +171,7 @@ class LibraryCreateRequest(BaseModel):
     telegram_channel: str
     telegram_channel_id: str | None = None
     is_active: bool = True
+    requires_stars: bool = False
     display_order: int | None = None
 
 
@@ -180,6 +182,7 @@ class LibraryUpdateRequest(BaseModel):
     telegram_channel: str | None = None
     telegram_channel_id: str | None = None
     is_active: bool | None = None
+    requires_stars: bool | None = None
     display_order: int | None = None
 
 
@@ -191,6 +194,7 @@ class LibraryDetailResponse(BaseModel):
     telegram_channel: str
     telegram_channel_id: str | None = None
     is_active: bool | None = None
+    requires_stars: bool = False
     movie_count: int = 0
     movies_with_tmdb: int = 0
     movies_without_tmdb: int = 0

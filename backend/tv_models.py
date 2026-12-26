@@ -33,6 +33,7 @@ class TVLibraryResponse(BaseModel):
     slug: str
     telegram_channel: str | None = None
     is_active: bool = True
+    requires_stars: bool = False
     series_count: int = 0
     posters: list[str] = []
     display_order: int = 0
@@ -49,6 +50,7 @@ class TVLibraryCreateRequest(BaseModel):
     telegram_channel: str
     telegram_channel_id: str | None = None
     is_active: bool = True
+    requires_stars: bool = False
     display_order: int | None = None
 
 
@@ -59,6 +61,7 @@ class TVLibraryUpdateRequest(BaseModel):
     telegram_channel: str | None = None
     telegram_channel_id: str | None = None
     is_active: bool | None = None
+    requires_stars: bool | None = None
     display_order: int | None = None
 
 
@@ -70,6 +73,7 @@ class TVLibraryDetailResponse(BaseModel):
     telegram_channel: str
     telegram_channel_id: str | None = None
     is_active: bool | None = None
+    requires_stars: bool = False
     series_count: int = 0
     series_with_tmdb: int = 0
     series_without_tmdb: int = 0

@@ -42,6 +42,7 @@ function LibraryForm({ library, onSave, onCancel }) {
     telegram_channel: library?.telegram_channel || '',
     telegram_channel_id: library?.telegram_channel_id || '',
     is_active: library?.is_active ?? true,
+    requires_stars: library?.requires_stars ?? false,
     display_order: library?.display_order ?? '',
   });
   const [saving, setSaving] = useState(false);
@@ -115,6 +116,10 @@ function LibraryForm({ library, onSave, onCancel }) {
             <input type="checkbox" name="is_active" checked={form.is_active} onChange={handleChange} />
             <span>Active</span>
           </label>
+          <label className="admin-checkbox-label">
+            <input type="checkbox" name="requires_stars" checked={form.requires_stars} onChange={handleChange} />
+            <span>May require Telegram Stars (قد يتطلب نجوم)</span>
+          </label>
           <div className="admin-form-actions">
             <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
               {saving ? 'Saving...' : (isEdit ? 'Update' : 'Create')}
@@ -137,6 +142,7 @@ function TVLibraryForm({ library, onSave, onCancel }) {
     telegram_channel: library?.telegram_channel || '',
     telegram_channel_id: library?.telegram_channel_id || '',
     is_active: library?.is_active ?? true,
+    requires_stars: library?.requires_stars ?? false,
     display_order: library?.display_order ?? '',
   });
   const [saving, setSaving] = useState(false);
@@ -209,6 +215,10 @@ function TVLibraryForm({ library, onSave, onCancel }) {
           <label className="admin-checkbox-label">
             <input type="checkbox" name="is_active" checked={form.is_active} onChange={handleChange} />
             <span>Active</span>
+          </label>
+          <label className="admin-checkbox-label">
+            <input type="checkbox" name="requires_stars" checked={form.requires_stars} onChange={handleChange} />
+            <span>May require Telegram Stars (قد يتطلب نجوم)</span>
           </label>
           <div className="admin-form-actions">
             <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
@@ -842,7 +852,14 @@ export default function AdminDashboard({ onBack, onLogout, lang = 'en' }) {
                       </div>
                     </td>
                     <td className="admin-cell-id">{lib.id}</td>
-                    <td className="admin-cell-name">{translateLibraryName(lib.name, lang)}</td>
+                    <td className="admin-cell-name">
+                      {translateLibraryName(lib.name, lang)}
+                      {lib.requires_stars && (
+                        <span className="source-stars-badge" style={{ marginInlineStart: '0.45rem' }}>
+                          {isAr ? '(قد يتطلب نجوم)' : '(Stars)'}
+                        </span>
+                      )}
+                    </td>
                     <td><code>{lib.slug}</code></td>
                     <td className="admin-cell-channel" title={lib.telegram_channel}>
                       {lib.telegram_channel?.length > 30 ? lib.telegram_channel.slice(0, 30) + '…' : lib.telegram_channel}
@@ -954,7 +971,14 @@ export default function AdminDashboard({ onBack, onLogout, lang = 'en' }) {
                       </div>
                     </td>
                     <td className="admin-cell-id">{lib.id}</td>
-                    <td className="admin-cell-name">{translateLibraryName(lib.name, lang)}</td>
+                    <td className="admin-cell-name">
+                      {translateLibraryName(lib.name, lang)}
+                      {lib.requires_stars && (
+                        <span className="source-stars-badge" style={{ marginInlineStart: '0.45rem' }}>
+                          {isAr ? '(قد يتطلب نجوم)' : '(Stars)'}
+                        </span>
+                      )}
+                    </td>
                     <td><code>{lib.slug}</code></td>
                     <td className="admin-cell-channel" title={lib.telegram_channel}>
                       {lib.telegram_channel?.length > 30 ? lib.telegram_channel.slice(0, 30) + '…' : lib.telegram_channel}

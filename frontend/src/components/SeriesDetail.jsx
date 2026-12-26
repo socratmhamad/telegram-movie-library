@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchSeriesDetail } from '../api/client';
+import WatchSourcesList from './WatchSourcesList';
 
 const GENRE_MAP = {
   'Action': 'أكشن',
@@ -39,7 +40,7 @@ const STATUS_MAP = {
   'Pilot': 'حلقة تجريبية',
 };
 
-export default function SeriesDetail({ seriesId, onClose, lang = 'en' }) {
+export default function SeriesDetail({ seriesId, onClose, lang = 'en', sources = null }) {
   const [series, setSeries] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -151,16 +152,20 @@ export default function SeriesDetail({ seriesId, onClose, lang = 'en' }) {
                   <p className="modal-overview">{tmdb.overview}</p>
                 )}
 
-                {series.telegram_channel_link && (
-                  <a
-                    className="telegram-watch-btn series-channel-btn"
-                    href={series.telegram_channel_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    id="open-series-channel-btn"
-                  >
-                    {isAr ? '📺 افتح قناة المسلسل' : '📺 Open Series Channel'}
-                  </a>
+                {sources && sources.length > 0 ? (
+                  <WatchSourcesList sources={sources} mediaType="series" lang={lang} />
+                ) : (
+                  series.telegram_channel_link && (
+                    <a
+                      className="telegram-watch-btn series-channel-btn"
+                      href={series.telegram_channel_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      id="open-series-channel-btn"
+                    >
+                      {isAr ? '📺 افتح قناة المسلسل' : '📺 Open Series Channel'}
+                    </a>
+                  )
                 )}
               </div>
             </div>
