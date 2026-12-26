@@ -676,21 +676,20 @@ body {
   margin-bottom: 0.5rem;
 }
 
-/* --- Watch on Telegram Button (Secondary Dark Glass) --- */
+/* --- Watch on Telegram Button (Primary Cinematic Gold CTA) --- */
 .telegram-watch-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-md);
-  background: var(--bg-secondary-btn);
-  border: 1px solid var(--border-secondary-btn);
-  color: #ffffff;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--gradient-cta);
+  border: 1px solid var(--border-cta);
+  color: var(--cta-text);
+  box-shadow: var(--shadow-cta);
   font-family: var(--font-heading);
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -698,11 +697,11 @@ body {
 }
 
 .telegram-watch-btn:hover {
-  background: var(--bg-secondary-btn-hover);
-  border-color: var(--accent-gold-border);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  background: var(--gradient-cta-hover);
+  border-color: var(--accent-gold-hover);
+  box-shadow: var(--shadow-cta-hover);
   transform: translateY(-1px);
-  color: #ffffff;
+  color: var(--cta-text);
 }
 
 /* --- Pagination --- */
@@ -4335,21 +4334,21 @@ html[dir="rtl"] .onboarding-modal-close {
   gap: 0.35rem;
   padding: 0.42rem 0.75rem;
   border-radius: var(--radius-sm);
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  background: rgba(42, 171, 238, 0.12);
+  border: 1px solid rgba(42, 171, 238, 0.35);
+  color: #54c0f8;
   font-family: var(--font-body);
   font-size: 0.78rem;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   transition: all var(--transition-fast);
 }
 
 .source-join-btn:hover {
-  background: var(--bg-secondary-btn-hover);
-  border-color: var(--border-secondary-btn);
-  color: var(--text-primary);
+  background: rgba(42, 171, 238, 0.22);
+  border-color: rgba(42, 171, 238, 0.6);
+  color: #7dd3fc;
 }
 
 .source-watch-btn {
@@ -4366,19 +4365,7 @@ html[dir="rtl"] .onboarding-modal-close {
   transition: all var(--transition-fast);
 }
 
-.source-watch-btn.is-movie {
-  background: var(--bg-secondary-btn);
-  border: 1px solid var(--border-secondary-btn);
-  color: #ffffff;
-}
-
-.source-watch-btn.is-movie:hover {
-  background: var(--bg-secondary-btn-hover);
-  border-color: var(--accent-gold-border);
-  color: #ffffff;
-  transform: translateY(-1px);
-}
-
+.source-watch-btn.is-movie,
 .source-watch-btn.is-series {
   background: var(--gradient-cta);
   border: 1px solid var(--border-cta);
@@ -4386,6 +4373,7 @@ html[dir="rtl"] .onboarding-modal-close {
   box-shadow: var(--shadow-cta);
 }
 
+.source-watch-btn.is-movie:hover,
 .source-watch-btn.is-series:hover {
   background: var(--gradient-cta-hover);
   border-color: var(--accent-gold-hover);
