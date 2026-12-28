@@ -72,6 +72,13 @@ class TelegramMessage(Base):
     movie = relationship("Movie", back_populates="telegram_messages")
 
 
+class SiteSetting(Base):
+    __tablename__ = 'site_settings'
+
+    key = Column(String, primary_key=True)
+    value = Column(Text, nullable=True)
+
+
 def get_db_url(url: str | None = None, fallback_path: Path | None = None) -> str:
     """Helper to determine the database URL"""
     if url:

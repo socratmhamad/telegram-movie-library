@@ -422,3 +422,22 @@ export function adminFetchAnalyticsBreakdown() {
 export function adminFetchAnalyticsCharts() {
   return request(`${ADMIN}/analytics/charts`);
 }
+
+// ---------------------------------------------------------------------------
+// Site Settings APIs
+// ---------------------------------------------------------------------------
+
+/** Public: fetch non-sensitive site settings (support_url). */
+export function fetchPublicSettings() {
+  return request(`${BASE}/settings/public`);
+}
+
+/** Admin: fetch editable site settings. */
+export function adminFetchSettings() {
+  return request(`${ADMIN}/settings`);
+}
+
+/** Admin: update site settings (e.g. support_url). */
+export function adminUpdateSettings(data) {
+  return mutate(`${ADMIN}/settings`, 'PUT', data);
+}

@@ -294,7 +294,7 @@ function App() {
   // Admin login page
   if (selectedSlug === 'admin/login') {
     return (
-      <Layout onBackToLibraries={handleBackToLibraries} lang={lang} onToggleLang={handleToggleLang}>
+      <Layout onBackToLibraries={handleBackToLibraries} lang={lang} onToggleLang={handleToggleLang} showSupport={false}>
         <AdminLogin
           lang={lang}
           onLoginSuccess={() =>
@@ -315,7 +315,7 @@ function App() {
       return null;
     }
     return (
-      <Layout onBackToLibraries={handleBackToLibraries} lang={lang} onToggleLang={handleToggleLang}>
+      <Layout onBackToLibraries={handleBackToLibraries} lang={lang} onToggleLang={handleToggleLang} showSupport={false}>
         <AdminDashboard
           onBack={handleBackToLibraries}
           onLogout={() => {

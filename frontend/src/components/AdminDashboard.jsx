@@ -24,6 +24,8 @@ import {
   adminUpdateFeaturedTVSeries,
   adminDeleteFeaturedTVSeries,
   adminUploadImage,
+  adminFetchSettings,
+  adminUpdateSettings,
   formatImageUrl,
 } from '../api/client';
 import { translateLibraryName } from '../utils/translator';
@@ -473,6 +475,111 @@ function TaskLogViewer({ taskId, onClose }) {
 }
 
 
+function AdminSettingsTab({ lang = 'ar' }) {
+  const isAr = lang === 'ar';
+  const [supportUrl, setSupportUrl] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null); // { type: 'ok' | 'err', text: string }
+
+  useEffect(() => {
+    let cancelled = false;
+    adminFetchSettings()
+      .then((data) => {
+        if (cancelled) return;
+        setSupportUrl(data?.support_url || '');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setFeedback({ type: 'err', text: err.message });
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const updated = await adminUpdateSettings({ support_url: supportUrl.trim() });
+      const savedUrl = updated?.support_url || '';
+      setSupportUrl(savedUrl);
+      window.dispatchEvent(new CustomEvent('site-settings-updated', { detail: { support_url: savedUrl } }));
+      setFeedback({
+        type: 'ok',
+        text: isAr ? 'تم حفظ رابط الدعم التقني بنجاح ✓' : 'Support URL saved successfully ✓',
+      });
+    } catch (err) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="loading-spinner"><div className="spinner" /></div>;
+  }
+
+  return (
+    <div className="admin-section">
+      <div className="admin-section-header">
+        <div className="admin-section-title-wrap">
+          <h2>{isAr ? 'إعدادات الموقع' : 'Site Settings'}</h2>
+          <span className="admin-section-hint">
+            {isAr
+              ? 'اترك الرابط فارغاً لإخفاء زر الدعم التقني العائم من الواجهة'
+              : 'Leave empty to hide the floating support button from the site'}
+          </span>
+        </div>
+      </div>
+
+      <div className="admin-table-wrap" style={{ padding: '1.5rem', maxWidth: '640px' }}>
+        <form onSubmit={handleSave} className="admin-form">
+          <label>
+            <span>{isAr ? 'رابط الدعم التقني (تيليجرام / واتساب / أي رابط)' : 'Technical Support URL (Telegram / WhatsApp / Any URL)'}</span>
+            <input
+              type="text"
+              name="support_url"
+              dir="ltr"
+              value={supportUrl}
+              onChange={(e) => setSupportUrl(e.target.value)}
+              placeholder="https://t.me/username or https://wa.me/..."
+            />
+          </label>
+
+          {feedback && (
+            <div className={feedback.type === 'ok' ? 'admin-order-notification' : 'error-banner'} style={{ marginBottom: 0 }}>
+              {feedback.text}
+            </div>
+          )}
+
+          <div className="admin-form-actions">
+            <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
+              {saving ? (isAr ? 'جاري الحفظ...' : 'Saving...') : (isAr ? 'حفظ' : 'Save')}
+            </button>
+            {supportUrl && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-secondary"
+                onClick={() => setSupportUrl('')}
+                disabled={saving}
+              >
+                {isAr ? 'مسح الرابط' : 'Clear URL'}
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+
 // ---------------------------------------------------------------------------
 // Main Dashboard
 // ---------------------------------------------------------------------------
@@ -778,6 +885,9 @@ export default function AdminDashboard({ onBack, onLogout, lang = 'en' }) {
         </button>
         <button className={`admin-tab ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
           📊 Analytics
+        </button>
+        <button className={`admin-tab ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
+          🛠️ {isAr ? 'الإعدادات' : 'Settings'}
         </button>
       </div>
 
@@ -1168,6 +1278,9 @@ export default function AdminDashboard({ onBack, onLogout, lang = 'en' }) {
           <AdminAnalytics lang={lang} />
         </div>
       )}
+
+      {/* Settings Tab */}
+      {activeTab === 'settings' && <AdminSettingsTab lang={lang} />}
     </div>
   );
 }

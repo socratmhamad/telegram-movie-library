@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 export default function TypewriterTitle({ lang = 'en' }) {
   const isAr = lang === 'ar';
-  const targetText = isAr ? 'مكتبة أفلام التليغرام' : 'Telegram Movies Library';
+  const targetText = isAr ? 'مكتبة أفلام التليغرام' : 'Telegram Movie Library';
 
   const [text, setText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);

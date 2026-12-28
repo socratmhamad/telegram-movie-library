@@ -7,7 +7,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from backend.config import get_database_path, get_database_url, get_app_env
 from backend.database import MovieQueries
 from backend.tv_database import SeriesQueries
-from backend.routers import admin, auth_router, libraries, movies, search, stats
+from backend.routers import admin, auth_router, libraries, movies, search, settings, stats
 from backend.routers import series as series_router
 from backend.routers import analytics as analytics_router
 from backend.services.task_manager import TaskManager
@@ -114,6 +114,7 @@ app.state.tasks = TaskManager()
 app.include_router(libraries.router)
 app.include_router(movies.router)
 app.include_router(search.router)
+app.include_router(settings.router)
 app.include_router(stats.router)
 app.include_router(auth_router.router)
 app.include_router(admin.router)

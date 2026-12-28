@@ -1,6 +1,7 @@
 import TypewriterTitle from './TypewriterTitle';
+import SupportButton from './SupportButton';
 
-export default function Layout({ children, libraryName, onBackToLibraries, lang = 'en', onToggleLang, hero }) {
+export default function Layout({ children, libraryName, onBackToLibraries, lang = 'en', onToggleLang, hero, showSupport = true }) {
   const isAr = lang === 'ar';
   return (
     <div className={`app-layout ${isAr ? 'rtl' : 'ltr'}`}>
@@ -11,7 +12,7 @@ export default function Layout({ children, libraryName, onBackToLibraries, lang 
             id="app-logo"
             onClick={onBackToLibraries}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-            aria-label="Telegram Movies Library"
+            aria-label="Telegram Movie Library"
           >
             <span className="logo-icon">🎬</span>
             <TypewriterTitle lang={lang} />
@@ -35,6 +36,7 @@ export default function Layout({ children, libraryName, onBackToLibraries, lang 
           <span className="footer-sub">Telegram Movie Library</span>
         </div>
       </footer>
+      {showSupport && <SupportButton lang={lang} />}
     </div>
   );
 }

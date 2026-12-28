@@ -47,6 +47,14 @@
   --cta-text: #0d0e12;
   --shadow-cta: 0 4px 18px rgba(229, 160, 13, 0.28);
   --shadow-cta-hover: 0 8px 26px rgba(251, 191, 36, 0.38);
+
+  /* Movie CTA — deeper warm amber-orange from the same family */
+  --gradient-movie-cta: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  --gradient-movie-cta-hover: linear-gradient(135deg, #e0820a 0%, #c25b0a 100%);
+  --border-movie-cta: rgba(217, 119, 6, 0.55);
+  --movie-cta-text: #ffffff;
+  --shadow-movie-cta: 0 4px 18px rgba(180, 83, 9, 0.34);
+  --shadow-movie-cta-hover: 0 8px 24px rgba(217, 119, 6, 0.44);
   --bg-secondary-btn: rgba(255, 255, 255, 0.06);
   --bg-secondary-btn-hover: rgba(255, 255, 255, 0.11);
   --border-secondary-btn: rgba(255, 255, 255, 0.14);
@@ -676,17 +684,18 @@ body {
   margin-bottom: 0.5rem;
 }
 
-/* --- Watch on Telegram Button (Primary Cinematic Gold CTA) --- */
+/* --- Watch on Telegram Button (Movie CTA — deeper warm amber-orange) --- */
 .telegram-watch-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-md);
-  background: var(--gradient-cta);
-  border: 1px solid var(--border-cta);
-  color: var(--cta-text);
-  box-shadow: var(--shadow-cta);
+  background: var(--gradient-movie-cta);
+  border: 1px solid var(--border-movie-cta);
+  color: var(--movie-cta-text);
+  box-shadow: var(--shadow-movie-cta);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
   font-family: var(--font-heading);
   font-size: 0.95rem;
   font-weight: 700;
@@ -697,11 +706,11 @@ body {
 }
 
 .telegram-watch-btn:hover {
-  background: var(--gradient-cta-hover);
-  border-color: var(--accent-gold-hover);
-  box-shadow: var(--shadow-cta-hover);
+  background: var(--gradient-movie-cta-hover);
+  border-color: var(--accent-gold-amber);
+  box-shadow: var(--shadow-movie-cta-hover);
   transform: translateY(-1px);
-  color: var(--cta-text);
+  color: var(--movie-cta-text);
 }
 
 /* --- Pagination --- */
@@ -3074,6 +3083,7 @@ html[dir="rtl"] .onboarding-modal-close {
   color: var(--cta-text);
   font-weight: 700;
   box-shadow: var(--shadow-cta);
+  text-shadow: none;
 }
 
 .telegram-watch-btn.series-channel-btn:hover {
@@ -4130,15 +4140,19 @@ html[dir="rtl"] .onboarding-modal-close {
 }
 
 .global-filter-btn.active {
-  background: var(--bg-secondary-btn-hover);
+  background: var(--accent-gold-soft);
   border-color: var(--accent-gold-border);
-  color: var(--text-primary);
+  color: var(--accent-gold-bright);
+  font-weight: 700;
 }
 
 .global-filter-btn.active.is-movie {
-  background: var(--bg-secondary-btn-hover);
-  border-color: var(--border-secondary-btn);
-  color: #ffffff;
+  background: var(--gradient-movie-cta);
+  border-color: var(--border-movie-cta);
+  color: var(--movie-cta-text);
+  font-weight: 700;
+  box-shadow: var(--shadow-movie-cta);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 .global-filter-btn.active.is-series {
@@ -4147,6 +4161,7 @@ html[dir="rtl"] .onboarding-modal-close {
   color: var(--cta-text);
   font-weight: 700;
   box-shadow: var(--shadow-cta);
+  text-shadow: none;
 }
 
 .global-filter-count {
@@ -4158,6 +4173,11 @@ html[dir="rtl"] .onboarding-modal-close {
   color: inherit;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
+}
+
+.global-filter-btn.active.is-movie .global-filter-count {
+  background: rgba(13, 14, 18, 0.24);
+  color: var(--movie-cta-text);
 }
 
 .global-filter-btn.active.is-series .global-filter-count {
@@ -4224,9 +4244,11 @@ html[dir="rtl"] .onboarding-modal-close {
 }
 
 .search-type-badge.is-movie {
-  background: rgba(13, 14, 18, 0.78);
-  border: 1px solid var(--border-secondary-btn);
-  color: #ffffff;
+  background: var(--gradient-movie-cta);
+  border: 1px solid var(--border-movie-cta);
+  color: var(--movie-cta-text);
+  box-shadow: var(--shadow-movie-cta);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
 .search-type-badge.is-series {
@@ -4234,6 +4256,7 @@ html[dir="rtl"] .onboarding-modal-close {
   border: 1px solid var(--border-cta);
   color: var(--cta-text);
   box-shadow: var(--shadow-cta);
+  text-shadow: none;
 }
 
 .search-sources-count-pill {
@@ -4365,15 +4388,30 @@ html[dir="rtl"] .onboarding-modal-close {
   transition: all var(--transition-fast);
 }
 
-.source-watch-btn.is-movie,
+.source-watch-btn.is-movie {
+  background: var(--gradient-movie-cta);
+  border: 1px solid var(--border-movie-cta);
+  color: var(--movie-cta-text);
+  box-shadow: var(--shadow-movie-cta);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.source-watch-btn.is-movie:hover {
+  background: var(--gradient-movie-cta-hover);
+  border-color: var(--accent-gold-amber);
+  box-shadow: var(--shadow-movie-cta-hover);
+  color: var(--movie-cta-text);
+  transform: translateY(-1px);
+}
+
 .source-watch-btn.is-series {
   background: var(--gradient-cta);
   border: 1px solid var(--border-cta);
   color: var(--cta-text);
   box-shadow: var(--shadow-cta);
+  text-shadow: none;
 }
 
-.source-watch-btn.is-movie:hover,
 .source-watch-btn.is-series:hover {
   background: var(--gradient-cta-hover);
   border-color: var(--accent-gold-hover);
@@ -4421,6 +4459,214 @@ html[dir="rtl"] .onboarding-modal-close {
 
   .source-row-actions {
     justify-content: flex-end;
+  }
+}
+
+/* =====================================================================
+   FLOATING TECHNICAL SUPPORT BUTTON & MODAL
+   ===================================================================== */
+
+.support-fab {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  left: 20px;
+  z-index: 910;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-gold-border);
+  background: var(--bg-card);
+  color: var(--accent-gold-amber);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 18px rgba(229, 160, 13, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+
+.support-fab:hover {
+  transform: translateY(-3px) scale(1.05);
+  background: var(--bg-card-hover);
+  border-color: var(--accent-gold-hover);
+  color: var(--accent-gold-bright);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58), 0 0 24px rgba(245, 158, 11, 0.28);
+}
+
+.support-fab:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.support-fab-tooltip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-6px);
+  padding: 0.42rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.support-fab:hover .support-fab-tooltip,
+.support-fab:focus-visible .support-fab-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Keep RTL floating back button cleanly stacked above the bottom-left support button */
+.app-layout:has(.support-fab) .floating-back-btn.rtl {
+  bottom: calc(20px + 52px + 12px + env(safe-area-inset-bottom, 0px));
+  left: 20px;
+}
+
+.support-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(10, 12, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  animation: fadeIn 0.22s var(--ease-out);
+}
+
+.support-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 2.25rem 2rem 2rem;
+  box-shadow: var(--shadow-card-hover), var(--shadow-glow);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  animation: slideUp 0.28s var(--ease-out);
+}
+
+.support-modal-close {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary-btn);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.support-modal-card[dir="ltr"] .support-modal-close {
+  left: auto;
+  right: 14px;
+}
+
+.support-modal-close:hover {
+  background: var(--bg-secondary-btn-hover);
+  border-color: var(--accent-gold-border);
+  color: var(--text-primary);
+}
+
+.support-modal-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--accent-gold-soft);
+  border: 1px solid var(--accent-gold-border);
+  color: var(--accent-gold-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 24px rgba(229, 160, 13, 0.2);
+}
+
+.support-modal-title {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.support-modal-message {
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.support-modal-cta {
+  margin-top: 0.4rem;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: var(--radius-md);
+  background: var(--gradient-cta);
+  border: 1px solid var(--border-cta);
+  color: var(--cta-text);
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-cta);
+  transition: all var(--transition-fast);
+}
+
+.support-modal-cta:hover {
+  background: var(--gradient-cta-hover);
+  border-color: var(--accent-gold-hover);
+  box-shadow: var(--shadow-cta-hover);
+  color: var(--cta-text);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .support-fab {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .support-fab-tooltip {
+    display: none;
+  }
+
+  .app-layout:has(.support-fab) .floating-back-btn.rtl {
+    bottom: calc(14px + 48px + 10px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+  }
+
+  .support-modal-card {
+    padding: 2rem 1.35rem 1.5rem;
   }
 }
 
