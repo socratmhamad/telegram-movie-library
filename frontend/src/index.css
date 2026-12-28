@@ -4749,5 +4749,259 @@ html[dir="rtl"] .onboarding-modal-close {
   color: var(--text-primary);
 }
 
+.admin-greeting-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-greeting-label-row > span:first-child {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.admin-char-counter {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-form textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  resize: vertical;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.admin-form textarea:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px var(--accent-gold-soft);
+}
+
+.admin-greeting-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* =====================================================================
+   SANTA GREETING CHARACTER & SPEECH BUBBLE
+   ===================================================================== */
+
+.santa-greeting {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  right: 18px;
+  z-index: 890;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.santa-bubble {
+  position: relative;
+  max-width: min(300px, calc(100vw - 110px));
+  padding: 0.9rem 1rem 0.85rem 2.15rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-glass);
+  border: 1px solid var(--accent-gold-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-card-hover), 0 0 22px rgba(229, 160, 13, 0.14);
+  color: var(--text-primary);
+  pointer-events: auto;
+  animation: santaBubbleIn 0.4s var(--ease-out) both;
+}
+
+.santa-bubble[dir="ltr"] {
+  padding: 0.9rem 2.15rem 0.85rem 1rem;
+}
+
+.santa-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  right: 26px;
+  width: 12px;
+  height: 12px;
+  background: var(--bg-glass);
+  border-right: 1px solid var(--accent-gold-border);
+  border-bottom: 1px solid var(--accent-gold-border);
+  transform: rotate(45deg);
+}
+
+.santa-bubble-close {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary-btn);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.santa-bubble[dir="ltr"] .santa-bubble-close {
+  left: auto;
+  right: 8px;
+}
+
+.santa-bubble-close:hover {
+  background: var(--bg-secondary-btn-hover);
+  border-color: var(--accent-gold-border);
+  color: var(--text-primary);
+}
+
+.santa-bubble-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-line;
+  word-wrap: break-word;
+}
+
+.santa-character-btn {
+  width: 74px;
+  height: 80px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  pointer-events: auto;
+  cursor: default;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+  transition: transform var(--transition-fast);
+  animation: santaEnter 0.55s var(--ease-out) both, santaGentleBob 3.6s ease-in-out 0.6s infinite;
+}
+
+.santa-character-btn.is-interactive {
+  cursor: pointer;
+}
+
+.santa-character-btn.is-interactive:hover {
+  transform: scale(1.06) translateY(-2px);
+}
+
+.santa-character-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.santa-wave-arm {
+  transform-box: fill-box;
+  transform-origin: 90% 85%;
+  animation: santaWave 2.8s ease-in-out infinite;
+}
+
+@keyframes santaEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes santaBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes santaGentleBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes santaWave {
+  0%, 60%, 100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-16deg);
+  }
+  30% {
+    transform: rotate(6deg);
+  }
+  45% {
+    transform: rotate(-12deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .santa-character-btn,
+  .santa-bubble,
+  .santa-wave-arm {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .santa-greeting {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    right: 12px;
+    gap: 8px;
+  }
+
+  .santa-character-btn {
+    width: 58px;
+    height: 64px;
+  }
+
+  .santa-bubble {
+    max-width: calc(100vw - 110px);
+    padding: 0.72rem 0.82rem 0.7rem 1.95rem;
+  }
+
+  .santa-bubble[dir="ltr"] {
+    padding: 0.72rem 1.95rem 0.7rem 0.82rem;
+  }
+
+  .santa-bubble::after {
+    right: 20px;
+  }
+
+  .santa-bubble-text {
+    font-size: 0.79rem;
+    line-height: 1.55;
+  }
+}
+
 
 

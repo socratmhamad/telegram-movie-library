@@ -475,10 +475,16 @@ function TaskLogViewer({ taskId, onClose }) {
 }
 
 
+const MAX_GREETING_LENGTH = 300;
+const DEFAULT_GREETING_TEXT =
+  'كل عام وأنتم بخير! إن شاء الله تكون سنة خير وسعادة وفرح عليكم جميعاً، واستمتعوا بسهولة البحث والمشاهدة معنا. مشاهدة ممتعة! ✨';
+
+
 function AdminSettingsTab({ lang = 'ar' }) {
   const isAr = lang === 'ar';
   const [supportUrl, setSupportUrl] = useState('');
   const [winterThemeEnabled, setWinterThemeEnabled] = useState(false);
+  const [greetingText, setGreetingText] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: 'ok' | 'err', text: string }
@@ -490,6 +496,7 @@ function AdminSettingsTab({ lang = 'ar' }) {
         if (cancelled) return;
         setSupportUrl(data?.support_url || '');
         setWinterThemeEnabled(Boolean(data?.winter_theme_enabled));
+        setGreetingText(typeof data?.greeting_text === 'string' ? data.greeting_text : DEFAULT_GREETING_TEXT);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -511,16 +518,20 @@ function AdminSettingsTab({ lang = 'ar' }) {
       const updated = await adminUpdateSettings({
         support_url: supportUrl.trim(),
         winter_theme_enabled: winterThemeEnabled,
+        greeting_text: greetingText.trim(),
       });
       const savedUrl = updated?.support_url || '';
       const savedWinter = Boolean(updated?.winter_theme_enabled);
+      const savedGreeting = typeof updated?.greeting_text === 'string' ? updated.greeting_text : '';
       setSupportUrl(savedUrl);
       setWinterThemeEnabled(savedWinter);
+      setGreetingText(savedGreeting);
       window.dispatchEvent(
         new CustomEvent('site-settings-updated', {
           detail: {
             support_url: savedUrl,
             winter_theme_enabled: savedWinter,
+            greeting_text: savedGreeting,
           },
         })
       );
@@ -578,6 +589,43 @@ function AdminSettingsTab({ lang = 'ar' }) {
                 ? 'تفعيل ثيم الشتاء (تساقط الثلج وقبعة بابا نويل)'
                 : 'Enable Winter Theme (Snowfall & Santa Hat)'}
             </span>
+          </label>
+
+          <label className="admin-greeting-field">
+            <div className="admin-greeting-label-row">
+              <span>{isAr ? 'نص رسالة الترحيب / التنويه' : 'Greeting / Notice Message'}</span>
+              <span className="admin-char-counter">
+                {greetingText.length} / {MAX_GREETING_LENGTH}
+              </span>
+            </div>
+            <textarea
+              name="greeting_text"
+              dir="rtl"
+              rows={3}
+              maxLength={MAX_GREETING_LENGTH}
+              value={greetingText}
+              onChange={(e) => setGreetingText(e.target.value)}
+              placeholder={
+                isAr
+                  ? 'اكتب رسالة ترحيب أو تنويه (اتركه فارغاً لإخفاء الفقاعة)…'
+                  : 'Write a greeting or notice (leave empty to hide the speech bubble)…'
+              }
+            />
+            <div className="admin-greeting-actions">
+              <button
+                type="button"
+                className="admin-btn admin-btn-sm admin-btn-secondary"
+                onClick={() => setGreetingText(DEFAULT_GREETING_TEXT)}
+                disabled={saving}
+              >
+                {isAr ? 'استعادة النص الافتراضي' : 'Restore Default Text'}
+              </button>
+              <span className="admin-section-hint">
+                {isAr
+                  ? 'تُعرض الفقاعة عند تفعيل ثيم الشتاء؛ اتركه فارغاً لإخفائها'
+                  : 'Shown when winter theme is active; leave blank to hide the bubble'}
+              </span>
+            </div>
           </label>
 
           {feedback && (

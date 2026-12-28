@@ -3,12 +3,14 @@ import { fetchPublicSettings } from '../api/client';
 import TypewriterTitle from './TypewriterTitle';
 import SupportButton from './SupportButton';
 import Snowfall from './Snowfall';
+import SantaGreeting from './SantaGreeting';
 
 export default function Layout({ children, libraryName, onBackToLibraries, lang = 'en', onToggleLang, hero, showSupport = true }) {
   const isAr = lang === 'ar';
   const [siteSettings, setSiteSettings] = useState({
     support_url: '',
     winter_theme_enabled: false,
+    greeting_text: '',
   });
 
   useEffect(() => {
@@ -19,6 +21,7 @@ export default function Layout({ children, libraryName, onBackToLibraries, lang 
         setSiteSettings({
           support_url: data.support_url || '',
           winter_theme_enabled: Boolean(data.winter_theme_enabled),
+          greeting_text: typeof data.greeting_text === 'string' ? data.greeting_text : '',
         });
       })
       .catch(() => {
@@ -33,6 +36,8 @@ export default function Layout({ children, libraryName, onBackToLibraries, lang 
           detail.winter_theme_enabled !== undefined
             ? Boolean(detail.winter_theme_enabled)
             : prev.winter_theme_enabled,
+        greeting_text:
+          detail.greeting_text !== undefined ? (detail.greeting_text || '') : prev.greeting_text,
       }));
     };
     window.addEventListener('site-settings-updated', handleSettingsUpdated);
@@ -80,6 +85,9 @@ export default function Layout({ children, libraryName, onBackToLibraries, lang 
         </div>
       </footer>
       {showSupport && <SupportButton lang={lang} supportUrl={siteSettings.support_url} />}
+      {showWinterTheme && (
+        <SantaGreeting message={siteSettings.greeting_text} lang={lang} />
+      )}
     </div>
   );
 }
