@@ -11,16 +11,19 @@ from backend.auth import get_current_admin
 from database.models import SiteSetting
 
 SUPPORT_URL_KEY = "support_url"
+WINTER_THEME_KEY = "winter_theme_enabled"
 
 router = APIRouter(tags=["settings"])
 
 
 class PublicSettingsResponse(BaseModel):
     support_url: str = ""
+    winter_theme_enabled: bool = False
 
 
 class UpdateSettingsRequest(BaseModel):
     support_url: str | None = None
+    winter_theme_enabled: bool | None = None
 
 
 def _get_session_factory(request: Request):
@@ -40,17 +43,34 @@ def _validate_support_url(raw: str | None) -> str:
     return cleaned
 
 
-def _read_support_url(session) -> str:
-    row = session.get(SiteSetting, SUPPORT_URL_KEY)
+def _read_setting(session, key: str) -> str:
+    row = session.get(SiteSetting, key)
     return (row.value or "").strip() if row else ""
+
+
+def _upsert_setting(session, key: str, value: str) -> None:
+    row = session.get(SiteSetting, key)
+    if row is None:
+        session.add(SiteSetting(key=key, value=value))
+    else:
+        row.value = value
+
+
+def _read_public_settings(session) -> PublicSettingsResponse:
+    support_url = _read_setting(session, SUPPORT_URL_KEY)
+    winter_raw = _read_setting(session, WINTER_THEME_KEY).lower()
+    return PublicSettingsResponse(
+        support_url=support_url,
+        winter_theme_enabled=(winter_raw == "true"),
+    )
 
 
 @router.get("/api/settings/public", response_model=PublicSettingsResponse)
 def get_public_settings(request: Request) -> PublicSettingsResponse:
-    """Return non-sensitive public site settings (support URL only)."""
+    """Return non-sensitive public site settings."""
     SessionLocal = _get_session_factory(request)
     with SessionLocal() as session:
-        return PublicSettingsResponse(support_url=_read_support_url(session))
+        return _read_public_settings(session)
 
 
 @router.get(
@@ -62,7 +82,7 @@ def admin_get_settings(request: Request) -> PublicSettingsResponse:
     """Admin: read editable site settings."""
     SessionLocal = _get_session_factory(request)
     with SessionLocal() as session:
-        return PublicSettingsResponse(support_url=_read_support_url(session))
+        return _read_public_settings(session)
 
 
 @router.put(
@@ -74,15 +94,17 @@ def admin_update_settings(
     body: UpdateSettingsRequest,
     request: Request,
 ) -> PublicSettingsResponse:
-    """Admin: update the technical support URL (empty clears and hides button)."""
-    cleaned = _validate_support_url(body.support_url)
+    """Admin: update editable site settings (only provided fields change)."""
     SessionLocal = _get_session_factory(request)
     with SessionLocal() as session:
-        row = session.get(SiteSetting, SUPPORT_URL_KEY)
-        if row is None:
-            row = SiteSetting(key=SUPPORT_URL_KEY, value=cleaned)
-            session.add(row)
-        else:
-            row.value = cleaned
+        if body.support_url is not None:
+            cleaned = _validate_support_url(body.support_url)
+            _upsert_setting(session, SUPPORT_URL_KEY, cleaned)
+        if body.winter_theme_enabled is not None:
+            _upsert_setting(
+                session,
+                WINTER_THEME_KEY,
+                "true" if body.winter_theme_enabled else "false",
+            )
         session.commit()
-    return PublicSettingsResponse(support_url=cleaned)
+        return _read_public_settings(session)

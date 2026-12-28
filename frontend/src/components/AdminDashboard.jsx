@@ -478,6 +478,7 @@ function TaskLogViewer({ taskId, onClose }) {
 function AdminSettingsTab({ lang = 'ar' }) {
   const isAr = lang === 'ar';
   const [supportUrl, setSupportUrl] = useState('');
+  const [winterThemeEnabled, setWinterThemeEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: 'ok' | 'err', text: string }
@@ -488,6 +489,7 @@ function AdminSettingsTab({ lang = 'ar' }) {
       .then((data) => {
         if (cancelled) return;
         setSupportUrl(data?.support_url || '');
+        setWinterThemeEnabled(Boolean(data?.winter_theme_enabled));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -506,13 +508,25 @@ function AdminSettingsTab({ lang = 'ar' }) {
     setSaving(true);
     setFeedback(null);
     try {
-      const updated = await adminUpdateSettings({ support_url: supportUrl.trim() });
+      const updated = await adminUpdateSettings({
+        support_url: supportUrl.trim(),
+        winter_theme_enabled: winterThemeEnabled,
+      });
       const savedUrl = updated?.support_url || '';
+      const savedWinter = Boolean(updated?.winter_theme_enabled);
       setSupportUrl(savedUrl);
-      window.dispatchEvent(new CustomEvent('site-settings-updated', { detail: { support_url: savedUrl } }));
+      setWinterThemeEnabled(savedWinter);
+      window.dispatchEvent(
+        new CustomEvent('site-settings-updated', {
+          detail: {
+            support_url: savedUrl,
+            winter_theme_enabled: savedWinter,
+          },
+        })
+      );
       setFeedback({
         type: 'ok',
-        text: isAr ? 'تم حفظ رابط الدعم التقني بنجاح ✓' : 'Support URL saved successfully ✓',
+        text: isAr ? 'تم حفظ الإعدادات بنجاح ✓' : 'Settings saved successfully ✓',
       });
     } catch (err) {
       setFeedback({ type: 'err', text: err.message });
@@ -532,8 +546,8 @@ function AdminSettingsTab({ lang = 'ar' }) {
           <h2>{isAr ? 'إعدادات الموقع' : 'Site Settings'}</h2>
           <span className="admin-section-hint">
             {isAr
-              ? 'اترك الرابط فارغاً لإخفاء زر الدعم التقني العائم من الواجهة'
-              : 'Leave empty to hide the floating support button from the site'}
+              ? 'اترك رابط الدعم فارغاً لإخفاء الزر العائم من الواجهة'
+              : 'Leave support URL empty to hide the floating button from the site'}
           </span>
         </div>
       </div>
@@ -550,6 +564,20 @@ function AdminSettingsTab({ lang = 'ar' }) {
               onChange={(e) => setSupportUrl(e.target.value)}
               placeholder="https://t.me/username or https://wa.me/..."
             />
+          </label>
+
+          <label className="admin-checkbox-label winter-setting-row">
+            <input
+              type="checkbox"
+              name="winter_theme_enabled"
+              checked={winterThemeEnabled}
+              onChange={(e) => setWinterThemeEnabled(e.target.checked)}
+            />
+            <span>
+              {isAr
+                ? 'تفعيل ثيم الشتاء (تساقط الثلج وقبعة بابا نويل)'
+                : 'Enable Winter Theme (Snowfall & Santa Hat)'}
+            </span>
           </label>
 
           {feedback && (

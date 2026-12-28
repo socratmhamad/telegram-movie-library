@@ -27,19 +27,24 @@ function SupportHeadsetIcon({ size = 24 }) {
   );
 }
 
-export default function SupportButton({ lang = 'ar' }) {
-  const [supportUrl, setSupportUrl] = useState('');
+export default function SupportButton({ lang = 'ar', supportUrl: supportUrlProp }) {
+  const isControlled = supportUrlProp !== undefined;
+  const [internalUrl, setInternalUrl] = useState('');
   const [isOpen, setIsOpen] = useState(false);
 
   const isAr = lang === 'ar';
+  const rawUrl = isControlled ? supportUrlProp : internalUrl;
+  const trimmedUrl = (rawUrl || '').trim();
+  const supportUrl = isSafeHttpUrl(trimmedUrl) ? trimmedUrl : '';
 
   useEffect(() => {
+    if (isControlled) return undefined;
     let cancelled = false;
     fetchPublicSettings()
       .then((data) => {
         if (cancelled) return;
         const url = (data?.support_url || '').trim();
-        setSupportUrl(isSafeHttpUrl(url) ? url : '');
+        setInternalUrl(isSafeHttpUrl(url) ? url : '');
       })
       .catch(() => {
         // Keep button hidden if settings cannot be loaded
@@ -47,7 +52,7 @@ export default function SupportButton({ lang = 'ar' }) {
 
     const handleSettingsUpdated = (e) => {
       const nextUrl = (e?.detail?.support_url || '').trim();
-      setSupportUrl(isSafeHttpUrl(nextUrl) ? nextUrl : '');
+      setInternalUrl(isSafeHttpUrl(nextUrl) ? nextUrl : '');
     };
     window.addEventListener('site-settings-updated', handleSettingsUpdated);
 
@@ -55,7 +60,7 @@ export default function SupportButton({ lang = 'ar' }) {
       cancelled = true;
       window.removeEventListener('site-settings-updated', handleSettingsUpdated);
     };
-  }, []);
+  }, [isControlled]);
 
   useEffect(() => {
     if (!isOpen) return;

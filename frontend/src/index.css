@@ -170,6 +170,7 @@ body {
 
 /* --- Header Typewriter Title --- */
 .header-typewriter-title {
+  position: relative;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
@@ -4668,6 +4669,84 @@ html[dir="rtl"] .onboarding-modal-close {
   .support-modal-card {
     padding: 2rem 1.35rem 1.5rem;
   }
+}
+
+/* =====================================================================
+   WINTER / NEW YEAR THEME (SNOWFALL & SANTA HAT)
+   ===================================================================== */
+
+.snowfall-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.santa-hat-icon {
+  position: absolute;
+  top: -12px;
+  width: 26px;
+  height: 21px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+  z-index: 2;
+}
+
+.header-typewriter-title.en .santa-hat-icon {
+  left: -10px;
+  transform: rotate(-18deg);
+}
+
+.header-typewriter-title.ar .santa-hat-icon {
+  right: -9px;
+  transform: scaleX(-1) rotate(-18deg);
+}
+
+@media (max-width: 600px) {
+  .santa-hat-icon {
+    top: -10px;
+    width: 22px;
+    height: 18px;
+  }
+
+  .header-typewriter-title.en .santa-hat-icon {
+    left: -8px;
+  }
+
+  .header-typewriter-title.ar .santa-hat-icon {
+    right: -7px;
+  }
+}
+
+@media (max-width: 420px) {
+  .santa-hat-icon {
+    top: -9px;
+    width: 19px;
+    height: 15px;
+  }
+
+  .header-typewriter-title.en .santa-hat-icon {
+    left: -7px;
+  }
+
+  .header-typewriter-title.ar .santa-hat-icon {
+    right: -6px;
+  }
+}
+
+.winter-setting-row {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.winter-setting-row > span {
+  font-size: 0.9rem;
+  color: var(--text-primary);
 }
 
 
